@@ -12,7 +12,7 @@ from app.componentes import cabecalho_pagina, secao
 from app.graficos import (alfa_com_ic, alfa_por_item, barras_divergentes, caixa_de_unidades,
                           correlacoes_validade, fmt, funil_descartes, margem, metas_amostra, mostrar,
                           temas_abertos)
-from app.rqs_dados import (METRICAS, conclusao, figura_escores, figura_proporcoes,
+from app.rqs_dados import (METRICAS, conclusao, figura_escores, figura_exploracao, figura_proporcoes,
                            tabela_proporcoes, tabela_testes)
 from src.config import ENUNCIADOS, ITENS_CONSTRUTO, MINIMO_GESTAO, META_GESTAO, META_VALIDAS, META_ALFA, OPCOES_B3, OPCOES_B5, RAIZ
 
@@ -88,6 +88,11 @@ def _rqs(d: dict) -> None:
             opcao = st.selectbox("Opção de resposta", ["Todas as opções", *opcoes], key=f"publico_opcao_{rq}")
             if opcao != "Todas as opções":
                 tabela = tabela[tabela.Resposta.eq(opcao)]
+            if tabela["%"].notna().any():
+                st.caption("Percentuais por recorte; passe o cursor sobre as barras para ver contagens e margens.")
+                mostrar(figura_exploracao(tabela))
+            else:
+                st.info("Não há respostas disponíveis para esta seleção.")
             st.dataframe(tabela, hide_index=True, width="stretch")
             if item == "C6":
                 st.caption("Múltipla escolha. Nos tipos de dívida, o denominador exclui quem respondeu apenas 'Não sei'.")

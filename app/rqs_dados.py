@@ -64,6 +64,32 @@ def tabela_proporcoes(freq: pd.DataFrame, item: str) -> pd.DataFrame:
         "margem_pp": "Margem (p.p.)"}).reset_index(drop=True)
 
 
+def figura_exploracao(tabela: pd.DataFrame) -> go.Figure:
+    """Compara as opções filtradas sem alterar os testes da pesquisa."""
+    figura = go.Figure()
+    for grupo, nome, cor in (("total", "Total", "#56698A"),
+                             ("técnico", "Técnicos", CORES_GRUPO["técnico"]),
+                             ("gestão", "Gestão", CORES_GRUPO["gestão"])):
+        parte = tabela[(tabela["Grupo"] == grupo) & tabela["%"].notna() & tabela["n"].gt(0)]
+        if parte.empty:
+            continue
+        figura.add_bar(
+            y=parte["Resposta"], x=parte["%"], orientation="h", name=nome,
+            marker_color=cor, customdata=parte[["k", "n", "Margem (p.p.)"]],
+            text=[f"{valor:.1f}%".replace(".", ",") for valor in parte["%"]],
+            textposition="outside", cliponaxis=False,
+            hovertemplate=("%{y}<br>%{x:.1f}% (%{customdata[0]} de %{customdata[1]})"
+                           "<br>Margem: ±%{customdata[2]:.1f} p.p.<extra>%{fullData.name}</extra>"))
+    quantidade = tabela["Resposta"].nunique()
+    figura.update_layout(
+        barmode="group", height=max(260, 110 + 78 * quantidade),
+        margin=dict(t=50, l=10, r=45, b=45),
+        xaxis=dict(title="Percentual de respostas no recorte", range=[0, 115], ticksuffix="%"),
+        yaxis=dict(title=None, autorange="reversed", automargin=True),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0))
+    return figura
+
+
 def figura_proporcoes(freq: pd.DataFrame, item: str) -> go.Figure:
     f = freq[(freq.item == item) & freq.recorte.isin(GRUPOS)].copy()
     fig = go.Figure()

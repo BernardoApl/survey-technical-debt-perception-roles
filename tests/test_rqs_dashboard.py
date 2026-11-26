@@ -5,7 +5,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 import app.dados as dados_app
-from app.rqs_dados import conclusao, preparar, tabela_testes
+from app.rqs_dados import conclusao, figura_exploracao, preparar, tabela_testes
 from src import sintetico
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
@@ -31,7 +31,18 @@ def test_rqs_mostra_14_testes_e_metricas(tela):
     textos = " ".join(m.value for m in tela.markdown)
     assert all(m in textos for m in ("M3", "M5", "M9", "M10"))
     assert any("amostra válida completa" in i.value for i in tela.info)
-    assert len(tela.get("plotly_chart")) == 9
+    assert len(tela.get("plotly_chart")) == 13
+
+
+def test_grafico_exploracao_respeita_selecao_e_recortes():
+    tabela = pd.DataFrame({"Resposta": ["Sim", "Sim", "Sim"],
+                           "Grupo": ["total", "técnico", "gestão"],
+                           "k": [5, 3, 2], "n": [10, 8, 2],
+                           "%": [50., 37.5, 100.], "Margem (p.p.)": [31., 33., 0.]})
+    figura = figura_exploracao(tabela)
+    assert [traco.name for traco in figura.data] == ["Total", "Técnicos", "Gestão"]
+    assert [list(traco.x)[0] for traco in figura.data] == [50., 37.5, 100.]
+    assert all(list(traco.y) == ["Sim"] for traco in figura.data)
 
 
 def test_filtros_nao_alteram_testes(tela):
