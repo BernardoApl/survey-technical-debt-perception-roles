@@ -12,7 +12,7 @@ import streamlit as st
 from app import contexto
 from app.componentes import cabecalho_pagina, nota, secao
 from app.dados import preparar_estudo
-from app.graficos import fmt, margem
+from app.graficos import estados_desvios, fmt, margem, metas_amostra, mostrar
 from app.metodologia_dados import (
     A_PREENCHER,
     A_RESOLVER,
@@ -26,7 +26,7 @@ from app.metodologia_dados import (
     ler_decisoes,
     ler_desvios,
 )
-from src.config import META_GESTAO, MINIMO_GESTAO
+from src.config import META_GESTAO, META_VALIDAS, MINIMO_GESTAO
 
 ctx = contexto.obter()
 estudo = preparar_estudo()
@@ -73,6 +73,9 @@ for d in ler_desvios():
 
 with secao(2, "O que mudou em relação ao protocolo", chave="metodologia-desvios"):
     nota("Estado recalculado a partir do CSV bruto. Texto completo em DEVIATIONS.md.")
+    if estados:
+        st.caption("Visão geral dos registros aplicáveis; os detalhes aparecem abaixo.")
+        mostrar(estados_desvios([situacao for situacao, _ in estados]))
     colunas = st.columns(2, gap="medium")
     for i, (desvio, (situacao, nos_dados)) in enumerate(zip(desvios, estados)):
         with colunas[i % 2], st.container(key=f"cartao-desvio-{i}"):
@@ -109,6 +112,8 @@ n_gestao = int((dados["grupo"] == "gestão").sum())
 n_tecnico = int((dados["grupo"] == "técnico").sum())
 
 with secao(4, "Limitações", chave="metodologia-limitacoes"):
+    st.markdown("**Amostra em relação às metas planejadas**")
+    mostrar(metas_amostra(n_validas, n_gestao, META_VALIDAS, META_GESTAO))
     c1, c2, c3 = st.columns(3)
     c1.metric("Margem, amostra total", f"±{fmt(margem(n_validas))} p.p.", help=f"n = {n_validas}")
     c2.metric("Margem, técnicos", f"±{fmt(margem(n_tecnico))} p.p.", help=f"n = {n_tecnico}")

@@ -8,11 +8,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.componentes import cabecalho_pagina, nota, secao
-from app.graficos import barras_divergentes, caixa_de_unidades, fmt, funil_descartes, margem, mostrar
+from app.componentes import cabecalho_pagina, secao
+from app.graficos import (alfa_com_ic, alfa_por_item, barras_divergentes, caixa_de_unidades,
+                          correlacoes_validade, fmt, funil_descartes, margem, metas_amostra, mostrar,
+                          temas_abertos)
 from app.rqs_dados import (METRICAS, conclusao, figura_escores, figura_proporcoes,
                            tabela_proporcoes, tabela_testes)
-from src.config import ENUNCIADOS, ITENS_CONSTRUTO, MINIMO_GESTAO, META_GESTAO, OPCOES_B3, OPCOES_B5, RAIZ
+from src.config import ENUNCIADOS, ITENS_CONSTRUTO, MINIMO_GESTAO, META_GESTAO, META_VALIDAS, META_ALFA, OPCOES_B3, OPCOES_B5, RAIZ
 
 ARQUIVO_PUBLICO = RAIZ / "data" / "publico" / "resultados.json"
 RQS = {
@@ -93,10 +95,14 @@ def _rqs(d: dict) -> None:
 
 def renderizar(caminho: Path = ARQUIVO_PUBLICO) -> None:
     d = json.loads(Path(caminho).read_text(encoding="utf-8"))
-    st.sidebar.caption("Resultados agregados da pesquisa")
-    pagina = st.sidebar.radio("Página", ["Perfil da amostra", "Questões de pesquisa", "Itens Likert",
-                                         "Confiabilidade", "Respostas abertas", "Metodologia e desvios"])
-    st.sidebar.caption("Esta versão apresenta os recortes agregados disponíveis.")
+    st.sidebar.caption("Relatório · resultados agregados")
+    nomes = {"Perfil da amostra": "1 · Amostra — perfil e seleção",
+             "Questões de pesquisa": "2.1 · Questões de pesquisa",
+             "Itens Likert": "2.2 · Itens Likert",
+             "Confiabilidade": "2.3 · Confiabilidade",
+             "Respostas abertas": "3.1 · Respostas abertas",
+             "Metodologia e desvios": "3.2 · Metodologia e desvios"}
+    pagina = st.sidebar.radio("Etapas do relatório", list(nomes), format_func=nomes.get)
     if pagina == "Questões de pesquisa":
         _rqs(d)
     elif pagina == "Perfil da amostra":
@@ -107,11 +113,16 @@ def renderizar(caminho: Path = ARQUIVO_PUBLICO) -> None:
             cols = st.columns(4)
             for col, label, chave in zip(cols, ["Recebidas", "Válidas", "Técnicos", "Gestão"],
                                          ["recebidas", "validas", "tecnico", "gestao"]):
-                col.metric(label, amostra[chave])
-                if chave != "recebidas" and amostra[chave]:
-                    col.caption(f"margem ±{fmt(margem(amostra[chave]))} p.p.")
-            nota("O arquivo já havia sido filtrado; os totais não representam a coleta original. "
-                 "As margens de erro são indicativas, pois a amostra é por conveniência.")
+                with col.container(key=f"metrica-amostra-{chave}"):
+                    st.metric(label, amostra[chave])
+            colunas_margem = st.columns(3)
+            for col, label, chave in zip(colunas_margem, ["Margem · válidas", "Margem · técnicos", "Margem · gestão"],
+                                         ["validas", "tecnico", "gestao"]):
+                classe = "boa" if amostra[chave] and margem(amostra[chave]) <= 10 else "alta" if amostra[chave] else "indefinida"
+                with col.container(key=f"metrica-amostra-margem-{classe}-{chave}"):
+                    valor = f"±{fmt(margem(amostra[chave]))} p.p." if amostra[chave] else "—"
+                    st.metric(label, valor, help="Margem indicativa de 95%, calculada com o tamanho deste grupo.")
+            st.caption("Cores: verde até 10 p.p.; vermelho acima de 10 p.p. Limite visual, não uma garantia de precisão.")
         with secao(2, "Do formulário à análise", chave="publico-funil"):
             mostrar(funil_descartes(amostra))
             st.caption("Descartes do arquivo recebido, pela primeira regra em que cada resposta falhou.")
@@ -141,22 +152,82 @@ def renderizar(caminho: Path = ARQUIVO_PUBLICO) -> None:
             mostrar(barras_divergentes(dist[dist.item.eq(item)], conc[conc.item.eq(item)]))
         st.dataframe(conc, hide_index=True, width="stretch")
     elif pagina == "Confiabilidade":
-        st.title(pagina)
-        for titulo, chave in (("Alfa de Cronbach", "confiabilidade"),
-                              ("Alfa por item", "confiabilidade_itens"),
-                              ("Validade convergente", "validade_convergente")):
-            st.subheader(titulo)
-            st.dataframe(pd.DataFrame(d[chave]), hide_index=True, width="stretch")
+        cabecalho_pagina(pagina, "Consistência dos construtos e relação entre medidas semelhantes.")
+        alfa = pd.DataFrame(d["confiabilidade"])
+        itens = pd.DataFrame(d["confiabilidade_itens"])
+        validade = pd.DataFrame(d["validade_convergente"])
+        with secao(1, "Alfa de Cronbach", chave="publico-conf-alfa"):
+            st.caption("Pontos mostram o alfa; barras mostram o intervalo de confiança de 95%. A linha indica a meta de 0,70.")
+            if alfa["alfa"].notna().any():
+                mostrar(alfa_com_ic(alfa, META_ALFA, {}))
+            else:
+                st.info("Não há dados suficientes para calcular o alfa.")
+            with st.expander("Ver dados do alfa"):
+                st.dataframe(alfa, hide_index=True, width="stretch")
+        with secao(2, "Alfa ao remover cada item", chave="publico-conf-itens"):
+            st.caption("Compare cada ponto com a linha do alfa original do respectivo construto.")
+            mostrar(alfa_por_item(itens, alfa))
+            with st.expander("Ver dados por item"):
+                st.dataframe(itens, hide_index=True, width="stretch")
+        with secao(3, "Validade convergente", chave="publico-conf-validade"):
+            st.caption("Correlação de Spearman; passe o cursor sobre os pontos para consultar n e p.")
+            mostrar(correlacoes_validade(validade))
+            with st.expander("Ver dados de validade"):
+                st.dataframe(validade, hide_index=True, width="stretch")
     elif pagina == "Respostas abertas":
-        st.title(pagina)
-        st.write("A codificação e a revisão das respostas abertas dependem da conclusão da etapa manual. "
-                "Esta versão pública não exibe textos individuais.")
+        cabecalho_pagina(pagina, "Frequência dos temas identificados nas respostas.")
+        registros = d.get("frequencia_abertas", [])
+        if registros:
+            abertas = pd.DataFrame(registros)
+            campo = st.radio("Pergunta", ["F1", "F2"], horizontal=True,
+                             format_func=lambda item: f"{item} · {ENUNCIADOS[item]}")
+            tabela = abertas[abertas["item"] == campo]
+            total = tabela[(tabela["recorte"] == "total") & (tabela["k"] > 0)]
+            if not total.empty:
+                st.caption("Percentuais por grupo; uma resposta pode receber mais de um tema. Barras de erro mostram a margem indicativa de 95%.")
+                mostrar(temas_abertos(tabela))
+                with st.expander("Ver frequências dos temas"):
+                    st.dataframe(tabela, hide_index=True, width="stretch")
+            else:
+                st.info("Não há temas codificados disponíveis para esta pergunta.")
+        else:
+            from app.abertas_exploratorias import renderizar as renderizar_abertas
+            renderizar_abertas(d)
     else:
-        st.title(pagina)
-        st.markdown("A pesquisa usa amostragem por conveniência e bola de neve. Os resultados se referem à amostra "
-                    "e não representam automaticamente todos os profissionais. A coleta foi prorrogada até 25/11/2026.")
-        st.write(f"A amostra contém {d['amostra']['gestao']} participantes de gestão, abaixo do mínimo planejado "
-                 f"de {MINIMO_GESTAO}, e {d['amostra']['sem_grupo']} resposta(s) sem grupo classificado. "
-                 "As comparações por papel são provisórias.")
-        st.dataframe(pd.DataFrame(list(d["amostra"]["descartes_por_etapa"].items()),
-                                  columns=["Etapa", "Descartadas"]), hide_index=True, width="stretch")
+        cabecalho_pagina(pagina, "Plano da pesquisa, amostra e mudanças em relação ao protocolo.")
+        with secao(1, "Amostra e metas planejadas", chave="publico-metodologia-metas"):
+            st.caption("As barras mostram os números observados; os marcadores indicam as metas do protocolo.")
+            mostrar(metas_amostra(d["amostra"]["validas"], d["amostra"]["gestao"], META_VALIDAS, META_GESTAO))
+            if d["amostra"]["gestao"] < MINIMO_GESTAO:
+                st.warning(f"A gestão tem {d['amostra']['gestao']} participantes, abaixo do mínimo planejado de {MINIMO_GESTAO}. As comparações por papel são provisórias.")
+        with secao(2, "Seleção das respostas", chave="publico-metodologia-selecao"):
+            st.caption("Respostas restantes após cada etapa de descarte do arquivo disponível.")
+            mostrar(funil_descartes(d["amostra"]))
+            with st.expander("Ver descartes por etapa"):
+                st.dataframe(pd.DataFrame(list(d["amostra"]["descartes_por_etapa"].items()),
+                                          columns=["Etapa", "Descartadas"]), hide_index=True, width="stretch")
+        with secao(3, "Testes das questões de pesquisa", chave="publico-metodologia-testes"):
+            testes = pd.DataFrame(d["testes_rq"])
+            testes["executado"] = testes["p_holm"].notna()
+            contagem = (testes.groupby(["rq", "executado"]).size().unstack(fill_value=0)
+                        .reindex(["RQ1", "RQ2", "RQ3", "RQ4"], fill_value=0))
+            total = len(testes)
+            executados = int(testes["executado"].sum())
+            significativos = int((testes["p_holm"].notna() & (testes["p_holm"] <= 0.05)).sum())
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Testes previstos", total)
+            c2.metric("Com resultado", executados)
+            c3.metric("p ajustado ≤ 0,05", significativos)
+            figura = go.Figure()
+            for estado, nome, cor in ((True, "Com resultado", "#7AA2D6"),
+                                      (False, "Sem resultado", "#E0A07A")):
+                valores = contagem[estado] if estado in contagem else [0] * len(contagem)
+                figura.add_bar(name=nome, x=contagem.index, y=valores, marker_color=cor,
+                               text=[str(v) if v else "" for v in valores], textposition="auto",
+                               hovertemplate="%{x}: %{y} teste(s)<extra>%{fullData.name}</extra>")
+            figura.update_layout(barmode="stack", height=300, margin={"t": 35, "b": 45},
+                                 xaxis_title="Questão de pesquisa",
+                                 yaxis={"title": "Número de testes", "dtick": 1, "rangemode": "tozero"},
+                                 legend={"orientation": "h", "y": 1.02, "yanchor": "bottom"})
+            mostrar(figura)
+            st.caption("Os resultados usam ajuste de Holm. Um teste sem evidência suficiente para rejeitar a hipótese não demonstra que os grupos são iguais.")

@@ -82,13 +82,14 @@ def test_cada_pagina_abre_sem_erro(app_sintetico, pagina):
 
 
 def test_perfil_mostra_contagens(app_sintetico):
-    rotulos = {m.label: int(m.value) for m in app_sintetico.metric}
+    rotulos = {m.label: int(m.value) for m in app_sintetico.metric
+               if m.label in {"Recebidas", "Válidas", "Técnicos", "Gestão"}}
     assert {"Recebidas", "Válidas", "Técnicos", "Gestão"} <= set(rotulos)
     legendas = " ".join(c.value for c in app_sintetico.caption)
     descartadas = rotulos["Recebidas"] - rotulos["Válidas"]
     assert f"{descartadas} descartadas" in legendas
     assert rotulos["Técnicos"] + rotulos["Gestão"] <= rotulos["Válidas"]
-    assert "margem ±" in legendas
+    assert {"Margem · válidas", "Margem · técnicos", "Margem · gestão"} <= {m.label for m in app_sintetico.metric}
 
 
 def test_csv_real_nao_mostra_aviso_de_sintetico(app_sintetico):
@@ -270,7 +271,7 @@ def test_confiabilidade_bate_com_a_issue_6(app_sintetico):
     assert tab_validade["n"].tolist() == validade["n"].tolist()
     # a meta aparece na página e o gráfico do alfa é exibido
     assert any("0,70" in h.proto.body for h in app_sintetico.get("html"))
-    assert len(app_sintetico.get("plotly_chart")) == 1
+    assert len(app_sintetico.get("plotly_chart")) == 3
 
 
 def test_confiabilidade_ignora_filtros(app_sintetico):

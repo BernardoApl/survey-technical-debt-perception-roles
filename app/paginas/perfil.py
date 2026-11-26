@@ -43,17 +43,22 @@ n_gestao = int((completos["grupo"] == "gestão").sum())
 
 with secao(1, "Tamanho da amostra", chave="perfil-tamanho"):
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Recebidas", resumo["recebidas"],
-              help="Todas as respostas exportadas do formulário, antes da limpeza.")
-    c2.metric("Válidas", n_validas,
-              help=f"Meta {META_VALIDAS}, mínimo {MINIMO_VALIDAS} (protocolo, Seção 2).")
-    c3.metric("Técnicos", n_tecnico)
-    c4.metric("Gestão", n_gestao,
-              help=f"Meta {META_GESTAO}, mínimo {MINIMO_GESTAO} (protocolo, Seção 2).")
-    c1.caption(f"{resumo['descartadas']} descartadas")
-    c2.caption(f"margem ±{fmt(margem(n_validas))} p.p.")
-    c3.caption(f"margem ±{fmt(margem(n_tecnico))} p.p.")
-    c4.caption(f"margem ±{fmt(margem(n_gestao))} p.p.")
+    with c1.container(key="metrica-amostra-recebidas"):
+        st.metric("Recebidas", resumo["recebidas"], help="Todas as respostas exportadas do formulário, antes da limpeza.")
+        st.caption(f"{resumo['descartadas']} descartadas")
+    with c2.container(key="metrica-amostra-validas"):
+        st.metric("Válidas", n_validas, help=f"Meta {META_VALIDAS}, mínimo {MINIMO_VALIDAS} (protocolo, Seção 2).")
+    with c3.container(key="metrica-amostra-tecnico"):
+        st.metric("Técnicos", n_tecnico)
+    with c4.container(key="metrica-amostra-gestao"):
+        st.metric("Gestão", n_gestao, help=f"Meta {META_GESTAO}, mínimo {MINIMO_GESTAO} (protocolo, Seção 2).")
+    for coluna, rotulo, numero in zip(st.columns(3),
+                                      ["Margem · válidas", "Margem · técnicos", "Margem · gestão"],
+                                      [n_validas, n_tecnico, n_gestao]):
+        classe = "boa" if numero and margem(numero) <= 10 else "alta" if numero else "indefinida"
+        with coluna.container(key=f"metrica-amostra-margem-{classe}-{rotulo.split(' · ')[1]}"):
+            st.metric(rotulo, f"±{fmt(margem(numero))} p.p." if numero else "—")
+    st.caption("Cores: verde até 10 p.p.; vermelho acima de 10 p.p. Limite visual, não uma garantia de precisão.")
     nota("Margem de erro a 95% de uma proporção no pior caso (p = 0,5), pelo n de cada recorte. "
          "Como a amostra é por conveniência, a margem é indicativa (protocolo, Seção 2).")
 

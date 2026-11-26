@@ -14,12 +14,11 @@ O texto original de F1/F2 nunca aparece aqui.
 import json
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 from app import contexto
 from app.componentes import cabecalho_pagina, nota, secao
-from app.graficos import CORES_GRUPO, ROTULOS_GRUPO, fmt, mostrar
+from app.graficos import ROTULOS_GRUPO, mostrar, temas_abertos
 from src import config
 from src.abertas import frequencias, ler_livro
 
@@ -31,8 +30,7 @@ CAMPOS = {
 ctx = contexto.obter()
 cabecalho_pagina(
     "Respostas abertas",
-    "Temas que aparecem nas perguntas abertas, por grupo. Análise temática (Braun e Clarke, 2006) "
-    "codificada por dois integrantes; só aparece texto já anonimizado e aprovado.",
+    "Temas das perguntas abertas. A análise formal segue o procedimento de codificação e revisão do estudo.",
     ctx,
 )
 
@@ -83,29 +81,7 @@ with secao(1, "Códigos temáticos", chave="abertas-codigos"):
     nota(f"{n_total} resposta(s) a esta pergunta com códigos finais. O % é sobre quem respondeu "
          "em cada grupo; uma resposta pode ter mais de um código, então os % não somam 100. "
          "A barra de erro é a margem a 95% (protocolo, Seção 2).")
-    figura = go.Figure()
-    for grupo in ("técnico", "gestão"):
-        parte = do_campo[do_campo["recorte"] == grupo].set_index("nome").reindex(ordem)
-        if not parte["n"].fillna(0).any():
-            continue
-        figura.add_bar(
-            y=ordem, x=parte["pct"], orientation="h", name=ROTULOS_GRUPO[grupo],
-            marker_color=CORES_GRUPO[grupo],
-            error_x={"type": "data", "array": parte["margem_pp"].tolist(), "thickness": 1.2,
-                     "color": "#6b6b76"},
-            customdata=[[fmt(p), fmt(m), int(k), int(n)] for p, m, k, n in
-                        zip(parte["pct"], parte["margem_pp"], parte["k"], parte["n"])],
-            hovertemplate=("%{y}<br>%{customdata[0]}% ± %{customdata[1]} "
-                           "(%{customdata[2]} de %{customdata[3]})<extra>" + ROTULOS_GRUPO[grupo]
-                           + "</extra>"),
-        )
-    figura.update_layout(
-        barmode="group", height=120 + 46 * len(ordem), margin={"l": 10, "r": 20, "t": 10, "b": 40},
-        xaxis={"title": "% de quem respondeu no grupo", "range": [0, 105]},
-        yaxis={"autorange": "reversed", "title": None},
-        legend={"orientation": "h", "y": 1.08, "x": 0},
-    )
-    mostrar(figura)
+    mostrar(temas_abertos(do_campo))
     st.dataframe(
         do_campo[do_campo["nome"].isin(ordem) & (do_campo["n"] > 0)].assign(
             pct=lambda t: t["pct"].round(1), margem_pp=lambda t: t["margem_pp"].round(1),

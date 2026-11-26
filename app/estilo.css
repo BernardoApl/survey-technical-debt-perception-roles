@@ -81,7 +81,8 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: .5rem .75rem;
+  padding: .8rem 1rem;
+  box-shadow: 0 3px 16px rgba(30, 48, 74, .04);
 }
 
 /* Estado de um desvio (página de metodologia) */
@@ -158,6 +159,40 @@
 }
 [data-testid="stMetricLabel"] { color: var(--muted); font-weight: 500; }
 [data-testid="stMetricValue"] { font-weight: 700; letter-spacing: -.02em; }
+[class*="st-key-metrica-amostra-"] {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: .8rem 1rem; min-height: 130px;
+}
+[class*="st-key-metrica-amostra-"] [data-testid="stMetric"] { border: 0; padding: 0; }
+[class*="st-key-metrica-amostra-margem-boa-"] { background: #edf8f0; border-color: #b7dfc0; }
+[class*="st-key-metrica-amostra-margem-boa-"] [data-testid="stMetricValue"] { color: #23703a; }
+[class*="st-key-metrica-amostra-margem-alta-"] { background: #fff1f0; border-color: #efc2be; }
+[class*="st-key-metrica-amostra-margem-alta-"] [data-testid="stMetricValue"] { color: #b42318; }
 
 /* ---------- Sidebar ---------- */
-[data-testid="stSidebar"] { background: var(--surface); border-right: 1px solid var(--border); }
+[data-testid="stSidebar"] { background: #f7f9fc; border-right: 1px solid #e2e8f0; }
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] { padding-top: .5rem; }
+[data-testid="stSidebar"] [data-testid="stRadioGroup"] { gap: .25rem; }
+[data-testid="stSidebar"] [data-testid="stRadioGroup"] > div { width: 100%; }
+/* A seleção continua sendo um rádio acessível, apresentado como índice de relatório. */
+[data-testid="stSidebar"] [data-testid="stRadioOption"] > div > div:first-child {
+  display: none !important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  width: 100%;
+  border-radius: 9px;
+  padding: .65rem .8rem;
+  color: #41536b;
+  transition: background-color .15s ease, color .15s ease;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background: #eaf0f7; color: #213d60; }
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected] {
+  background: #e1ebf7;
+  color: #1d466f;
+  font-weight: 700;
+  box-shadow: inset 3px 0 #567daf;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:focus-within {
+  outline: 2px solid #567daf;
+  outline-offset: 2px;
+}

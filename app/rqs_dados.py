@@ -71,9 +71,14 @@ def figura_proporcoes(freq: pd.DataFrame, item: str) -> go.Figure:
         sub = f[f.recorte.eq(grupo)]
         fig.add_bar(name=grupo.capitalize(), y=sub.opcao, x=sub.pct, orientation="h",
                     marker_color=CORES_GRUPO[grupo], customdata=sub[["k", "n", "margem_pp"]],
+                    text=[f"{p:.1f}%".replace(".", ",") if pd.notna(p) else "" for p in sub.pct],
+                    textposition="outside", cliponaxis=False,
                     hovertemplate="%{y}<br>%{x:.1f}% ± %{customdata[2]:.1f} p.p.<br>%{customdata[0]}/%{customdata[1]}<extra>%{fullData.name}</extra>")
     fig.update_layout(barmode="group", xaxis_title="Percentual (%)", yaxis_title=None,
-                      height=max(280, 90 + 45 * f.opcao.nunique()), margin=dict(t=25, l=10, r=20, b=35))
+                      xaxis=dict(range=[0, 112], ticksuffix="%"),
+                      yaxis=dict(autorange="reversed", automargin=True),
+                      legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
+                      height=max(300, 110 + 55 * f.opcao.nunique()), margin=dict(t=50, l=10, r=35, b=35))
     return fig
 
 

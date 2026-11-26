@@ -11,7 +11,7 @@ import streamlit as st
 
 from app import contexto
 from app.componentes import cabecalho_pagina, nota, secao
-from app.graficos import alfa_com_ic, fmt, mostrar
+from app.graficos import alfa_com_ic, alfa_por_item, correlacoes_validade, fmt, mostrar
 from src.config import META_ALFA
 from src.reliability import confiabilidade, validade_convergente
 
@@ -113,6 +113,7 @@ with secao(2, "Alfa se o item for removido", chave="conf-itens"):
         r_item_total=alfa_itens["r_item_total"].round(3),
     )
     itens["aumenta"] = itens["diferenca"].gt(0)
+    mostrar(alfa_por_item(alfa_itens, alfa))
     st.dataframe(
         itens[["nome", "item", "n", "alfa_construto", "alfa_sem_item", "diferenca", "aumenta",
                "r_item_total"]],
@@ -138,6 +139,7 @@ with secao(3, "Validade convergente", chave="conf-validade"):
     nota("Correlação de Spearman (bilateral). Espera-se ρ <b>positivo</b> nos dois pares "
          "(protocolo, Seção 5.3). Estes dois testes ficam <b>fora</b> da correção de Holm dos "
          "14 testes das questões de pesquisa (Seção 5.6).")
+    mostrar(correlacoes_validade(validade))
     colunas = st.columns(len(validade))
     for coluna, (_, linha) in zip(colunas, validade.iterrows()):
         with coluna:

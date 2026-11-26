@@ -332,3 +332,95 @@ def alfa_com_ic(confiabilidade: pd.DataFrame, meta: float, nomes: dict[str, str]
         showlegend=False,
     )
     return figura
+
+
+def alfa_por_item(itens: pd.DataFrame, alfa: pd.DataFrame) -> go.Figure:
+    """Compara o alfa após remover cada item com o alfa original do construto."""
+    figura = go.Figure()
+    originais = alfa.set_index("construto")["alfa"]
+    for indice, (construto, grupo) in enumerate(itens.groupby("construto", sort=False)):
+        cor = QUALITATIVA[indice % len(QUALITATIVA)]
+        nomes = [f"{construto} · {item}" for item in grupo["item"]]
+        figura.add_scatter(x=grupo["alfa_sem_item"], y=nomes, mode="markers", name=construto,
+                           marker={"color": cor, "size": 10}, customdata=grupo["n"],
+                           hovertemplate="%{y}<br>α sem item: %{x:.3f}<br>n = %{customdata}<extra></extra>")
+        original = originais.get(construto)
+        if pd.notna(original):
+            figura.add_scatter(x=[original] * len(nomes), y=nomes, mode="markers", name=f"{construto} · original",
+                               marker={"color": cor, "symbol": "line-ns-open", "size": 17, "line": {"width": 2}},
+                               hovertemplate="%{y}<br>α original: %{x:.3f}<extra></extra>")
+    figura.update_layout(height=max(300, 100 + 34 * len(itens)), margin={"t": 35, "b": 40},
+                         xaxis_title="Alfa de Cronbach", yaxis={"autorange": "reversed", "automargin": True},
+                         legend={"orientation": "h", "y": 1.02, "yanchor": "bottom"})
+    return figura
+
+
+def correlacoes_validade(validade: pd.DataFrame) -> go.Figure:
+    """Mostra rho de Spearman sem substituir valores ausentes por zero."""
+    rotulos = [f"{x} × {y}" for x, y in zip(validade["x"], validade["y"])]
+    figura = go.Figure(go.Scatter(
+        x=validade["rho"], y=rotulos, mode="markers+text", marker={"size": 12, "color": COR_PONTO},
+        text=[fmt(x, 2) if pd.notna(x) else "" for x in validade["rho"]], textposition="top center",
+        customdata=validade[["n", "p_valor"]],
+        hovertemplate="%{y}<br>ρ = %{x:.3f}<br>n = %{customdata[0]}<br>p = %{customdata[1]:.4f}<extra></extra>"))
+    figura.add_vline(x=0, line={"color": "#a1a1aa", "width": 1})
+    figura.update_layout(height=max(220, 100 + 55 * len(rotulos)), margin={"t": 25, "b": 40},
+                         xaxis={"range": [-1.05, 1.05], "title": "ρ de Spearman"},
+                         yaxis={"autorange": "reversed", "automargin": True})
+    return figura
+
+
+def temas_abertos(tabela: pd.DataFrame) -> go.Figure:
+    """Frequência dos temas por grupo; uma resposta pode receber vários códigos."""
+    total = tabela[(tabela["recorte"] == "total") & (tabela["k"] > 0)]
+    ordem = total.sort_values("k", ascending=False)["nome"].tolist()
+    figura = go.Figure()
+    for grupo in ("técnico", "gestão"):
+        parte = tabela[tabela["recorte"] == grupo].set_index("nome").reindex(ordem)
+        parte = parte[parte["n"].fillna(0) > 0]
+        if parte.empty:
+            continue
+        figura.add_bar(y=parte.index, x=parte["pct"], orientation="h", name=ROTULOS_GRUPO[grupo],
+                       marker_color=CORES_GRUPO[grupo],
+                       text=[f"{fmt(p)}%" for p in parte["pct"]], textposition="outside", cliponaxis=False,
+                       error_x={"type": "data", "array": parte["margem_pp"], "color": COR_SUAVE, "thickness": 1},
+                       customdata=parte[["k", "n", "margem_pp"]],
+                       hovertemplate="%{y}<br>%{x:.1f}% ± %{customdata[2]:.1f} p.p.<br>%{customdata[0]} de %{customdata[1]}<extra>%{fullData.name}</extra>")
+    figura.update_layout(barmode="group", height=max(260, 120 + 55 * len(ordem)),
+                         margin={"l": 10, "r": 55, "t": 50, "b": 40},
+                         xaxis={"title": "% de respostas no grupo", "range": [0, 115], "ticksuffix": "%"},
+                         yaxis={"autorange": "reversed", "automargin": True},
+                         legend={"orientation": "h", "y": 1.02, "yanchor": "bottom"})
+    return figura
+
+
+def metas_amostra(validas: int, gestao: int, meta_validas: int, meta_gestao: int) -> go.Figure:
+    """Contagens observadas e metas planejadas, com escala em respostas."""
+    nomes = ["Respostas válidas", "Participantes de gestão"]
+    valores = [validas, gestao]
+    metas = [meta_validas, meta_gestao]
+    fig = go.Figure(go.Bar(y=nomes, x=valores, orientation="h", marker_color=["#7AA2D6", "#E0A07A"],
+                           text=[str(v) for v in valores], textposition="outside", cliponaxis=False,
+                           hovertemplate="%{y}: %{x} respostas<extra></extra>"))
+    fig.add_scatter(y=nomes, x=metas, mode="markers", name="Meta planejada",
+                    marker={"symbol": "line-ns-open", "size": 20, "color": "#2F3F5C", "line": {"width": 3}},
+                    hovertemplate="%{y}<br>Meta: %{x}<extra></extra>")
+    fig.update_layout(height=230, margin={"t": 40, "b": 40, "r": 40},
+                      xaxis={"title": "Número de respostas", "range": [0, max(*valores, *metas, 1) * 1.2]},
+                      yaxis={"autorange": "reversed", "automargin": True},
+                      legend={"orientation": "h", "y": 1.03})
+    return fig
+
+
+def estados_desvios(estados: list[str]) -> go.Figure:
+    """Quantidade de entradas de desvio por situação informada."""
+    contagem = pd.Series(estados, dtype="object").value_counts()
+    cores = {"Ocorreu": "#7AA2D6", "A resolver": "#D88D64", "A preencher": "#E3B04B", "Não ocorreu": "#8CBF88"}
+    fig = go.Figure(go.Bar(x=contagem.values, y=contagem.index, orientation="h",
+                           marker_color=[cores.get(s, "#8597B0") for s in contagem.index],
+                           text=contagem.values, textposition="outside", cliponaxis=False,
+                           hovertemplate="%{y}: %{x} registro(s)<extra></extra>"))
+    fig.update_layout(height=max(200, 100 + 45 * len(contagem)), margin={"t": 15, "r": 40, "b": 40},
+                      xaxis={"title": "Registros", "dtick": 1, "range": [0, max(contagem.max() if len(contagem) else 0, 1) * 1.2]},
+                      yaxis={"autorange": "reversed", "automargin": True})
+    return fig
