@@ -10,6 +10,18 @@ from src.describe import frequencias, resumo_escores
 from src.testes_rq import testes_rq
 
 GRUPOS = ("técnico", "gestão")
+
+
+def percentual_contagem(percentual, quantidade) -> str:
+    if pd.isna(percentual) or pd.isna(quantidade):
+        return ""
+    valor = f"{percentual:.1f}".rstrip("0").rstrip(".").replace(".", ",")
+    return f"{valor}% ({int(quantidade)})"
+
+
+def legenda_grupo(nome: str, valores) -> str:
+    ns = pd.Series(valores).dropna().unique()
+    return f"{nome} (n={int(ns[0])})" if len(ns) == 1 else f"{nome} (n varia)"
 METRICAS = {
     "RQ1": [("M1", "NIV"), ("M2", "C5")],
     "RQ2": [("M4", "IMP")],
@@ -74,9 +86,9 @@ def figura_exploracao(tabela: pd.DataFrame) -> go.Figure:
         if parte.empty:
             continue
         figura.add_bar(
-            y=parte["Resposta"], x=parte["%"], orientation="h", name=nome,
+            y=parte["Resposta"], x=parte["%"], orientation="h", name=legenda_grupo(nome, parte["n"]),
             marker_color=cor, customdata=parte[["k", "n", "Margem (p.p.)"]],
-            text=[f"{valor:.1f}%".replace(".", ",") for valor in parte["%"]],
+            text=[percentual_contagem(valor, k) for valor, k in zip(parte["%"], parte["k"])],
             textposition="outside", cliponaxis=False,
             hovertemplate=("%{y}<br>%{x:.1f}% (%{customdata[0]} de %{customdata[1]})"
                            "<br>Margem: ±%{customdata[2]:.1f} p.p.<extra>%{fullData.name}</extra>"))
@@ -95,9 +107,9 @@ def figura_proporcoes(freq: pd.DataFrame, item: str) -> go.Figure:
     fig = go.Figure()
     for grupo in GRUPOS:
         sub = f[f.recorte.eq(grupo)]
-        fig.add_bar(name=grupo.capitalize(), y=sub.opcao, x=sub.pct, orientation="h",
+        fig.add_bar(name=legenda_grupo(grupo.capitalize(), sub.n), y=sub.opcao, x=sub.pct, orientation="h",
                     marker_color=CORES_GRUPO[grupo], customdata=sub[["k", "n", "margem_pp"]],
-                    text=[f"{p:.1f}%".replace(".", ",") if pd.notna(p) else "" for p in sub.pct],
+                    text=[percentual_contagem(p, k) for p, k in zip(sub.pct, sub.k)],
                     textposition="outside", cliponaxis=False,
                     hovertemplate="%{y}<br>%{x:.1f}% ± %{customdata[2]:.1f} p.p.<br>%{customdata[0]}/%{customdata[1]}<extra>%{fullData.name}</extra>")
     fig.update_layout(barmode="group", xaxis_title="Percentual (%)", yaxis_title=None,

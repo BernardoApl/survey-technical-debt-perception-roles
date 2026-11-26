@@ -29,6 +29,11 @@ def fmt(x: float, casas: int = 1) -> str:
     return f"{x:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def fmt_percentual(x: float) -> str:
+    """Percentual com uma casa apenas quando necessária."""
+    return fmt(x).removesuffix(",0")
+
+
 def margem(n: int, p: float = 0.5) -> float:
     """Margem de erro a 95% de uma proporção, em pontos percentuais (protocolo, Seção 2)."""
     return 100 * 1.96 * math.sqrt(p * (1 - p) / n) if n else float("nan")
@@ -213,7 +218,7 @@ def barras_perfil(categoria: pd.Series, opcoes: list[str], titulo: str,
     figura = go.Figure(go.Bar(
         y=ordem, x=contagem.values, orientation="h",
         marker_color=paleta_categorias(len(ordem), ordinal), marker_line={"width": 0},
-        text=[f"{n} ({fmt(100 * n / total)}%)" for n in contagem.values], textposition="outside",
+        text=[f"{fmt_percentual(100 * n / total)}% ({n})" for n in contagem.values], textposition="outside",
         cliponaxis=False, hovertemplate="%{y}: %{x} respostas<extra></extra>",
     ))
     figura.update_layout(
@@ -260,7 +265,7 @@ def barras_divergentes(distribuicao: pd.DataFrame, concordancia: pd.DataFrame) -
                                    aggfunc="first").reindex(recortes)
     k = distribuicao.pivot_table(index="recorte", columns="opcao", values="k",
                                  aggfunc="first").reindex(recortes)
-    rotulos = [f"{ROTULOS_RECORTE[r]} · n {int(conc.at[r, 'n'])}" for r in recortes]
+    rotulos = [f"{ROTULOS_RECORTE[r]} (n={int(conc.at[r, 'n'])})" for r in recortes]
 
     figura = go.Figure()
     # Lado esquerdo do centro para fora: metade do neutro, discordo parcialmente, totalmente.
@@ -281,7 +286,7 @@ def barras_divergentes(distribuicao: pd.DataFrame, concordancia: pd.DataFrame) -
     for rotulo, r in zip(rotulos, recortes):
         figura.add_annotation(
             x=1, xref="paper", xanchor="left", y=rotulo, showarrow=False, align="left",
-            text=f"<b>{fmt(conc.at[r, 'pct'])}%</b> ± {fmt(conc.at[r, 'margem_pp'])}",
+            text=f"<b>{fmt_percentual(conc.at[r, 'pct'])}% ({int(conc.at[r, 'k'])})</b> ± {fmt(conc.at[r, 'margem_pp'])}",
             font={"color": COR_TEXTO, "size": 12},
         )
     figura.update_layout(

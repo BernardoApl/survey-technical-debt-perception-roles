@@ -94,25 +94,27 @@ def explorar_respostas(rq):
                        "quem respondeu apenas 'Não sei'; para 'Nenhum' e 'Não sei', inclui todas as respostas.")
 
 
+abas = st.tabs(list(RQS))
 for numero, rq in enumerate(RQS, 1):
-    titulo, pergunta, h0 = RQS[rq]
-    with secao(numero, f"{rq} · {titulo}", chave=rq.lower()):
-        st.markdown(f"**Pergunta:** {pergunta}")
-        st.markdown(f"**H0:** {h0}")
-        if rq in METRICAS:
-            st.caption("Medianas por grupo; passe o cursor sobre as barras para ver n e intervalo interquartil (IQR).")
-            mostrar(figura_escores(escores, METRICAS[rq]))
-        if rq == "RQ1":
-            mostrar_proporcao("C6", "M3 · Tipos de dívida técnica (C6)")
-            st.caption("C6 permite múltiplas respostas; os percentuais podem somar mais de 100%.")
-        elif rq == "RQ2":
-            mostrar_proporcao("D5", "M5 · Maior efeito (D5)")
-        elif rq == "RQ3":
-            mostrar_proporcao("E7", "M9 · Frequência de tempo dedicado à dívida técnica (E7)")
-            mostrar_proporcao("E8", "M10 · Quem decide (E8)")
-        else:
-            st.caption("Medianas agregadas por faixa; os testes de associação abaixo usam os pares individuais válidos.")
-            mostrar(figura_rq4(dados, "B3"))
-            mostrar(figura_rq4(dados, "B5"))
-        mostrar_testes(rq)
-        explorar_respostas(rq)
+    with abas[numero - 1]:
+        titulo, pergunta, h0 = RQS[rq]
+        with secao(numero, f"{rq} · {titulo}", chave=rq.lower()):
+            st.markdown(f"**Pergunta:** {pergunta}")
+            st.markdown(f"**H0:** {h0}")
+            if rq in METRICAS:
+                st.caption("Medianas por grupo; passe o cursor sobre as barras para ver n e intervalo interquartil (IQR).")
+                mostrar(figura_escores(escores, METRICAS[rq]))
+            if rq == "RQ1":
+                mostrar_proporcao("C6", "M3 · Tipos de dívida técnica (C6)")
+                st.caption("C6 permite múltiplas respostas; os percentuais podem somar mais de 100%.")
+            elif rq == "RQ2":
+                mostrar_proporcao("D5", "M5 · Maior efeito (D5)")
+            elif rq == "RQ3":
+                mostrar_proporcao("E7", "M9 · Frequência de tempo dedicado à dívida técnica (E7)")
+                mostrar_proporcao("E8", "M10 · Quem decide (E8)")
+            else:
+                st.caption("Medianas agregadas por faixa; os testes de associação abaixo usam os pares individuais válidos.")
+                mostrar(figura_rq4(dados, "B3"))
+                mostrar(figura_rq4(dados, "B5"))
+            mostrar_testes(rq)
+            explorar_respostas(rq)

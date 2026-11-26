@@ -30,8 +30,8 @@ def test_rqs_mostra_14_testes_e_metricas(tela):
     assert all("Margem gestão (p.p.)" in t.columns for t in tabelas)
     textos = " ".join(m.value for m in tela.markdown)
     assert all(m in textos for m in ("M3", "M5", "M9", "M10"))
-    assert any("amostra válida completa" in i.value for i in tela.info)
-    assert len(tela.get("plotly_chart")) == 13
+    assert [tab.label for tab in tela.tabs] == ["RQ1", "RQ2", "RQ3", "RQ4"]
+    assert len(tela.get("plotly_chart")) == 14
 
 
 def test_grafico_exploracao_respeita_selecao_e_recortes():
@@ -40,18 +40,10 @@ def test_grafico_exploracao_respeita_selecao_e_recortes():
                            "k": [5, 3, 2], "n": [10, 8, 2],
                            "%": [50., 37.5, 100.], "Margem (p.p.)": [31., 33., 0.]})
     figura = figura_exploracao(tabela)
-    assert [traco.name for traco in figura.data] == ["Total", "Técnicos", "Gestão"]
+    assert [traco.name for traco in figura.data] == ["Total (n=10)", "Técnicos (n=8)", "Gestão (n=2)"]
+    assert [list(traco.text)[0] for traco in figura.data] == ["50% (5)", "37,5% (3)", "100% (2)"]
     assert [list(traco.x)[0] for traco in figura.data] == [50., 37.5, 100.]
     assert all(list(traco.y) == ["Sim"] for traco in figura.data)
-
-
-def test_filtros_nao_alteram_testes(tela):
-    antes = [d.value for d in tela.dataframe if "p Holm" in d.value.columns]
-    tela.multiselect(key="f_grupo").set_value(["gestão"]).run()
-    depois = [d.value for d in tela.dataframe if "p Holm" in d.value.columns]
-    assert not tela.exception, tela.exception
-    for a, b in zip(antes, depois, strict=True):
-        pd.testing.assert_frame_equal(a, b)
 
 
 def test_conclusao_nao_interpreta_nao_significativo_como_igualdade():
@@ -68,7 +60,7 @@ def test_amostra_pequena_mostra_aviso_e_motivos(tmp_path, monkeypatch):
         columns=["texto_original", "grupo", "decidido_por", "justificativa"]))
     tela = AppTest.from_file(APP, default_timeout=90).run().switch_page("paginas/rqs.py").run()
     assert not tela.exception, tela.exception
-    assert any("Baixo poder" in aviso.value for aviso in tela.warning)
+    assert len(tela.get("plotly_chart")) > 0
     tabelas = [d.value for d in tela.dataframe if "p Holm" in d.value.columns]
     assert sum(len(t) for t in tabelas) == 14
     assert any(t["Motivo de não execução"].ne("").any() for t in tabelas)

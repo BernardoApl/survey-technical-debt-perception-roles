@@ -67,45 +67,47 @@ def _rqs(d: dict) -> None:
     mostrar(fig_amostra)
     st.caption("O gráfico compara os participantes com os mínimos planejados; não estima o poder estatístico.")
     st.caption("Margens de erro a 95% são indicativas, pois a amostra é por conveniência.")
-    for rq, (titulo, pergunta, h0) in RQS.items():
-        st.header(f"{rq} · {titulo}")
-        st.markdown(f"**Pergunta:** {pergunta}  \n**H0:** {h0}")
-        if rq in METRICAS:
-            mostrar(figura_escores(escores, METRICAS[rq]))
-        itens = {"RQ1": [("C6", "M3 · Tipos de dívida técnica")],
-                 "RQ2": [("D5", "M5 · Maior efeito")],
-                 "RQ3": [("E7", "M9 · Frequência"), ("E8", "M10 · Quem decide")]}.get(rq, [])
-        for item, nome in itens:
-            st.subheader(nome)
-            mostrar(figura_proporcoes(freq, item))
-            with st.expander(f"Ver proporções e margens · {item}"):
-                st.dataframe(tabela_proporcoes(freq, item), hide_index=True, width="stretch")
-        if rq == "RQ4":
-            agrupados = pd.DataFrame(d["rq4_medianas"], columns=["variavel", "escore", "categoria", "n", "mediana"])
-            for variavel in ("B3", "B5"):
-                st.subheader("Experiência" if variavel == "B3" else "Porte da empresa")
-                mostrar(_figura_rq4(agrupados, variavel))
-        st.markdown("**Testes previstos e conclusões por comparação**")
-        st.dataframe(tabela_testes(testes, rq), hide_index=True, width="stretch")
-        for _, linha in testes[testes.rq.eq(rq)].iterrows():
-            st.write(conclusao(linha))
-        with st.expander(f"Explorar respostas · {rq}"):
-            item = st.selectbox("Pergunta do formulário", ITENS[rq],
-                                format_func=lambda codigo: f"{codigo} · {ENUNCIADOS[codigo]}",
-                                key=f"publico_item_{rq}")
-            tabela = tabela_proporcoes(freq, item)
-            opcoes = list(dict.fromkeys(tabela["Resposta"].tolist()))
-            opcao = st.selectbox("Opção de resposta", ["Todas as opções", *opcoes], key=f"publico_opcao_{rq}")
-            if opcao != "Todas as opções":
-                tabela = tabela[tabela.Resposta.eq(opcao)]
-            if tabela["%"].notna().any():
-                st.caption("Percentuais por recorte; passe o cursor sobre as barras para ver contagens e margens.")
-                mostrar(figura_exploracao(tabela))
-            else:
-                st.info("Não há respostas disponíveis para esta seleção.")
-            st.dataframe(tabela, hide_index=True, width="stretch")
-            if item == "C6":
-                st.caption("Múltipla escolha. Nos tipos de dívida, o denominador exclui quem respondeu apenas 'Não sei'.")
+    abas = st.tabs(list(RQS))
+    for indice, (rq, (titulo, pergunta, h0)) in enumerate(RQS.items()):
+        with abas[indice]:
+            st.header(f"{rq} · {titulo}")
+            st.markdown(f"**Pergunta:** {pergunta}  \n**H0:** {h0}")
+            if rq in METRICAS:
+                mostrar(figura_escores(escores, METRICAS[rq]))
+            itens = {"RQ1": [("C6", "M3 · Tipos de dívida técnica")],
+                     "RQ2": [("D5", "M5 · Maior efeito")],
+                     "RQ3": [("E7", "M9 · Frequência"), ("E8", "M10 · Quem decide")]}.get(rq, [])
+            for item, nome in itens:
+                st.subheader(nome)
+                mostrar(figura_proporcoes(freq, item))
+                with st.expander(f"Ver proporções e margens · {item}"):
+                    st.dataframe(tabela_proporcoes(freq, item), hide_index=True, width="stretch")
+            if rq == "RQ4":
+                agrupados = pd.DataFrame(d["rq4_medianas"], columns=["variavel", "escore", "categoria", "n", "mediana"])
+                for variavel in ("B3", "B5"):
+                    st.subheader("Experiência" if variavel == "B3" else "Porte da empresa")
+                    mostrar(_figura_rq4(agrupados, variavel))
+            st.markdown("**Testes previstos e conclusões por comparação**")
+            st.dataframe(tabela_testes(testes, rq), hide_index=True, width="stretch")
+            for _, linha in testes[testes.rq.eq(rq)].iterrows():
+                st.write(conclusao(linha))
+            with st.expander(f"Explorar respostas · {rq}"):
+                item = st.selectbox("Pergunta do formulário", ITENS[rq],
+                                    format_func=lambda codigo: f"{codigo} · {ENUNCIADOS[codigo]}",
+                                    key=f"publico_item_{rq}")
+                tabela = tabela_proporcoes(freq, item)
+                opcoes = list(dict.fromkeys(tabela["Resposta"].tolist()))
+                opcao = st.selectbox("Opção de resposta", ["Todas as opções", *opcoes], key=f"publico_opcao_{rq}")
+                if opcao != "Todas as opções":
+                    tabela = tabela[tabela.Resposta.eq(opcao)]
+                if tabela["%"].notna().any():
+                    st.caption("Percentuais por recorte; passe o cursor sobre as barras para ver contagens e margens.")
+                    mostrar(figura_exploracao(tabela))
+                else:
+                    st.info("Não há respostas disponíveis para esta seleção.")
+                st.dataframe(tabela, hide_index=True, width="stretch")
+                if item == "C6":
+                    st.caption("Múltipla escolha. Nos tipos de dívida, o denominador exclui quem respondeu apenas 'Não sei'.")
 
 
 def renderizar(caminho: Path = ARQUIVO_PUBLICO) -> None:
