@@ -26,6 +26,7 @@ cabecalho_pagina(
     "da dívida técnica. Cada barra soma 100% de quem avaliou o item, com o neutro no centro.",
     ctx,
 )
+contexto.filtrar_pagina(ctx, "likert")
 
 dados = ctx.filtrados
 if dados.empty:

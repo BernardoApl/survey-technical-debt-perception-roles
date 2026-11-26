@@ -42,7 +42,7 @@ cabecalho_pagina(
     ctx,
 )
 dados = ctx.analise.dados
-nota("Esta página usa sempre a <b>amostra válida completa</b>: os filtros da barra lateral não "
+nota("Esta página usa sempre a <b>amostra válida completa</b>: os filtros de segmento não "
      f"se aplicam ({len(dados)} respostas).")
 
 alfa, alfa_itens = confiabilidade(dados)

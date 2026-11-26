@@ -33,6 +33,7 @@ log = ctx.analise.log
 completos = ctx.analise.dados  # amostra válida completa (sem filtros)
 
 cabecalho_pagina("Perfil da amostra", contexto=ctx)
+contexto.filtrar_pagina(ctx, "perfil")
 
 # ---------------------------------------------------------------------------
 # 1. Tamanho da amostra, com a margem de erro do protocolo (Seção 2)
@@ -71,7 +72,7 @@ with secao(2, "Do formulário à análise", chave="perfil-funil"):
         mostrar(funil_descartes(resumo))
     with direita:
         st.markdown("Cada resposta descartada recebe só o motivo da **primeira** etapa em que "
-                    "falhou (protocolo, Seção 5.1). Os filtros da barra lateral não mudam esta parte.")
+                    "falhou (protocolo, Seção 5.1). Os filtros não mudam esta parte.")
         descartes = log[log["descartada"]].drop(columns="descartada")
         with st.expander(f"Motivo de cada descarte ({len(descartes)})"):
             if descartes.empty:
@@ -87,9 +88,6 @@ with secao(2, "Do formulário à análise", chave="perfil-funil"):
                            "só aquele escore fica ausente.")
                 st.dataframe(ausentes[["resp_id", "motivo"]].rename(
                     columns={"resp_id": "Resposta", "motivo": "Motivo"}), hide_index=True, width="stretch")
-        if resumo["outro_pendentes"]:
-            st.warning(f"{len(resumo['outro_pendentes'])} papel(is) digitado(s) em \"Outro\" ainda sem "
-                       "classificação (issue #5). Essas respostas ficam sem grupo.")
 
 dados = ctx.filtrados
 if dados.empty:
@@ -133,9 +131,6 @@ with secao(3, "Técnicos e gestores", chave="perfil-grupos"):
 with secao(4, "Papel principal", chave="perfil-papeis"):
     papel = dados["B2"].where(dados["B2"].isin(PAPEIS_TECNICOS + PAPEIS_GESTAO), "Outro")
     mostrar(piramide_papeis(papel, dados["grupo"]))
-    pendentes = int(dados["grupo"].isna().sum())
-    if pendentes:
-        nota(f"{pendentes} resposta(s) com papel \"Outro\" ainda sem grupo não aparecem aqui.")
 
 # ---------------------------------------------------------------------------
 # 5. Perfil das respostas válidas

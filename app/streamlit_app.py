@@ -26,7 +26,6 @@ from app import contexto  # noqa: E402
 from app import dados as dados_app  # noqa: E402
 from app import publico  # noqa: E402
 from app.dados import NOME_PERIODO, preparar  # noqa: E402
-from app.filtros import FILTROS, aplicar_filtros, filtros_ativos, rotular  # noqa: E402
 
 st.set_page_config(page_title="Dívida técnica por papel", page_icon="📊", layout="wide")
 st.html(f"<style>{(Path(__file__).parent / 'estilo.css').read_text(encoding='utf-8')}</style>")
@@ -60,30 +59,12 @@ navegacao = st.navigation(
 
 analise, e_sintetico = preparar()
 
-with st.sidebar:
-    st.caption(NOME_PERIODO)
-
-    st.subheader("Filtros por segmento")
-    st.caption("Valem para Perfil, Itens Likert e Respostas abertas. "
-               "Os testes das questões de pesquisa usam sempre a amostra completa.")
-    selecao, opcoes_presentes = {}, {}
-    for coluna, (rotulo, opcoes, _) in FILTROS.items():
-        presentes = set(rotular(analise.dados, coluna).dropna())
-        disponiveis = [o for o in opcoes if o in presentes]
-        opcoes_presentes[coluna] = disponiveis
-        selecao[coluna] = st.multiselect(rotulo, disponiveis, default=disponiveis, key=f"f_{coluna}")
-
-    pendentes = int(analise.dados["grupo_pendente"].sum())
-    if pendentes:
-        st.warning(f"{pendentes} resposta(s) com papel \"Outro\" ainda sem grupo; "
-                   "saem quando o filtro de grupo está ativo.")
-
 contexto.guardar(
     contexto.Contexto(
         nome_analise=NOME_PERIODO,
         analise=analise,
-        filtrados=aplicar_filtros(analise.dados, selecao, opcoes_presentes),
-        filtros_ativos=filtros_ativos(selecao, opcoes_presentes),
+        filtrados=analise.dados,
+        filtros_ativos=[],
         sintetico=e_sintetico,
     )
 )

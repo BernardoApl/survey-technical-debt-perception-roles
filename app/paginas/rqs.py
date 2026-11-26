@@ -14,7 +14,7 @@ resultados = preparar(dados)
 testes, frequencias, escores = (resultados[k] for k in ("testes", "frequencias", "escores"))
 
 cabecalho_pagina("Questões de pesquisa", "Comparações e associações previstas no protocolo.", ctx)
-st.info("Os resultados e gráficos desta página usam a amostra válida completa, sem aplicar os filtros da barra lateral.")
+st.info("Os resultados e gráficos desta página usam a amostra válida completa, sem aplicar filtros de segmento.")
 gestao = int(dados.grupo.eq("gestão").sum())
 if gestao < MINIMO_GESTAO:
     st.warning(f"Baixo poder estatístico: há {gestao} participantes de gestão, abaixo do mínimo de {MINIMO_GESTAO}. "

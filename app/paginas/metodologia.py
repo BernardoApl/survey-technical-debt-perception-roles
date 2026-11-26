@@ -66,6 +66,8 @@ def texto_html(texto: str) -> str:
 # Só o que mudou de fato: regras condicionais que não foram acionadas nos dados não aparecem.
 desvios, estados = [], []
 for d in ler_desvios():
+    if "prorroga" in d.titulo.lower():
+        continue
     situacao = estado(d, calculados)
     if situacao[0] != NAO_OCORREU:
         desvios.append(d)

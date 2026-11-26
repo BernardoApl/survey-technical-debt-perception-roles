@@ -33,6 +33,7 @@ cabecalho_pagina(
     "Temas das perguntas abertas. A análise formal segue o procedimento de codificação e revisão do estudo.",
     ctx,
 )
+contexto.filtrar_pagina(ctx, "abertas")
 
 csv_codigos = config.DIR_PROCESSADO / "codigos_abertas.csv"
 csv_textos = config.DIR_PROCESSADO / "respostas_abertas.csv"
@@ -97,7 +98,7 @@ with secao(1, "Códigos temáticos", chave="abertas-codigos"):
 
 with secao(2, "Exemplos", chave="abertas-exemplos"):
     nota("Textos anonimizados e aprovados. Para que um relato não possa ser ligado ao perfil de "
-         "quem respondeu, os exemplos não seguem os filtros de perfil da barra lateral, só o grupo.")
+         "quem respondeu, os exemplos não seguem os filtros de perfil, só o grupo.")
     textos = pd.read_csv(csv_textos, dtype=str, keep_default_na=False) if csv_textos.exists() \
         else pd.DataFrame(columns=["item", "grupo", "codigos", "texto"])
     nomes = dict(zip(livro["codigo"], livro["nome"]))

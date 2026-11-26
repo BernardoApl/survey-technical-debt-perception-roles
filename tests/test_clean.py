@@ -42,7 +42,7 @@ def test_resposta_valida_passa():
     "trocas, etapa",
     [
         ({"momento": "2026-11-12 23:59:59"}, 0),
-        ({"momento": "2026-11-26 00:00:00"}, 0),
+        ({"momento": "2026-12-01 00:00:00"}, 0),
         ({"A1": NAO, **{c: np.nan for c in CODIGOS[2:]}}, 1),
         ({"B1": NAO, **{c: np.nan for c in CODIGOS[3:]}}, 2),
         ({"ATN": LIKERT[3]}, 3),
@@ -76,7 +76,9 @@ def test_ordem_recebe_motivo_da_primeira_etapa():
         ("2026-11-22 23:59:59", True, True),
         ("2026-11-23 00:00:00", True, False),
         ("2026-11-25 23:59:59", True, False),
-        ("2026-11-26 00:00:00", False, False),
+        ("2026-11-26 00:00:00", True, False),
+        ("2026-11-30 23:59:59", True, False),
+        ("2026-12-01 00:00:00", False, False),
     ],
 )
 def test_limites_do_periodo(momento, principal, preregistrado):

@@ -30,10 +30,7 @@ from src.recode import recodificar
 from src.score import calcular_escores
 
 CSV_SINTETICO = CSV_BRUTO.with_name("sintetico.csv")
-NOME_PERIODO = (
-    f"Respostas de {PERIODO_PRINCIPAL[0]:%d/%m} a {PERIODO_PRINCIPAL[1]:%d/%m/%Y} "
-    "(coleta prorrogada até 25/11)"
-)
+NOME_PERIODO = f"Respostas coletadas até {PERIODO_PRINCIPAL[1]:%d/%m}"
 # Decisões humanas lidas junto com o CSV: editar qualquer uma também atualiza o dashboard.
 ENTRADAS_MANUAIS = [
     CSV_RECLASSIFICACAO, CSV_ANONIMIZACAO, CSV_CONSENSO, CSV_LIVRO_CODIGOS,

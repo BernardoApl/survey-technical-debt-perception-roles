@@ -35,3 +35,34 @@ def aviso_filtros(contexto: Contexto) -> None:
             f"Filtros ativos ({', '.join(contexto.filtros_ativos)}): "
             f"{len(contexto.filtrados)} de {total} respostas válidas."
         )
+
+
+def filtrar_pagina(contexto: Contexto, pagina: str) -> None:
+    """Exibe os filtros de segmento aplicáveis à página."""
+    from app.filtros import FILTROS, aplicar_filtros, filtros_ativos, rotular
+
+    st.subheader("Filtros por segmento")
+    st.caption("Marque uma ou mais opções em cada filtro. Sem seleção, todas são incluídas.")
+    selecao, disponiveis = {}, {}
+    filtros = [(c, valores) for c, valores in FILTROS.items() if c != "grupo"]
+    for painel, (coluna, (rotulo, opcoes, _)) in zip(st.columns(len(filtros)), filtros):
+        presentes = set(rotular(contexto.analise.dados, coluna).dropna())
+        disponiveis[coluna] = [o for o in opcoes if o in presentes]
+        with painel:
+            with st.popover(rotulo, use_container_width=True):
+                st.caption("Opções")
+                chaves = [f"f_{pagina}_{coluna}_{indice}" for indice in range(len(disponiveis[coluna]))]
+
+                def definir_opcoes(valor: bool, chaves_filtro: list[str]) -> None:
+                    for chave in chaves_filtro:
+                        st.session_state[chave] = valor
+
+                st.button("Selecionar todas", key=f"todas_{pagina}_{coluna}",
+                          on_click=definir_opcoes, args=(True, chaves), use_container_width=True)
+                st.button("Limpar seleção", key=f"limpar_{pagina}_{coluna}",
+                          on_click=definir_opcoes, args=(False, chaves), use_container_width=True)
+                selecao[coluna] = [opcao for indice, opcao in enumerate(disponiveis[coluna])
+                                   if st.checkbox(opcao, key=chaves[indice])]
+    contexto.filtrados = aplicar_filtros(contexto.analise.dados, selecao, disponiveis)
+    contexto.filtros_ativos = filtros_ativos(selecao, disponiveis)
+    aviso_filtros(contexto)
