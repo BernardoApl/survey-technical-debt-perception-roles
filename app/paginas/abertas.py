@@ -14,6 +14,7 @@ O texto original de F1/F2 nunca aparece aqui.
 import json
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from app import contexto
@@ -40,25 +41,27 @@ csv_textos = config.DIR_PROCESSADO / "respostas_abertas.csv"
 json_pendencias = config.DIR_SAIDAS / "pendencias_abertas.json"
 
 
-def aguardando(motivo: str) -> None:
-    with secao(1, "Códigos temáticos", chave="abertas-aguardando"):
-        st.info(f"Aguardando a codificação das respostas abertas (issue #5): {motivo}.")
-    st.stop()
+with secao(1, "Respostas recebidas", chave="abertas-respostas"):
+    contagens = [int(ctx.filtrados[c].fillna("").astype(str).str.strip().ne("").sum())
+                 for c in CAMPOS]
+    fig = go.Figure(go.Bar(x=list(CAMPOS), y=contagens, text=contagens,
+                           textposition="outside", marker_color="#7AA2D6"))
+    fig.update_layout(height=300, yaxis_title="Respostas", margin={"t": 30, "b": 30})
+    mostrar(fig)
+    st.caption("Quantidade de respostas preenchidas por pergunta no recorte selecionado.")
 
 
-if not csv_codigos.exists():
-    aguardando("rode `python -m src.abertas` depois da anonimização e da codificação")
+faltam = 0
 if json_pendencias.exists():
     p = json.loads(json_pendencias.read_text(encoding="utf-8"))
     faltam = p["anonimizacao"] + sum(p["codificacao"].values()) + p["consenso"]
-    if faltam:
-        aguardando(f"{faltam} pendência(s) de anonimização, codificação ou consenso")
+if not csv_codigos.exists():
+    st.stop()
 
 codigos = pd.read_csv(csv_codigos, dtype=str, keep_default_na=False)
 dados = ctx.filtrados
 codigos = codigos[codigos["resp_id"].isin(dados["resp_id"])]
 if codigos.empty:
-    st.warning("Nenhuma resposta aberta codificada entre as respostas filtradas.")
     st.stop()
 
 finais = (codigos.groupby(["resp_id", "item"])["codigo"].agg(frozenset)
@@ -78,7 +81,9 @@ if not n_total:
 total = do_campo[(do_campo["recorte"] == "total") & (do_campo["k"] > 0)]
 ordem = total.sort_values("k", ascending=False)["nome"].tolist()
 
-with secao(1, "Códigos temáticos", chave="abertas-codigos"):
+with secao(2, "Códigos temáticos", chave="abertas-codigos"):
+    if faltam:
+        st.caption("Resultado parcial: inclui apenas as respostas com códigos finais.")
     nota(f"{n_total} resposta(s) a esta pergunta com códigos finais. O % é sobre quem respondeu "
          "em cada grupo; uma resposta pode ter mais de um código, então os % não somam 100. "
          "A barra de erro é a margem a 95% (protocolo, Seção 2).")
@@ -96,7 +101,7 @@ with secao(1, "Códigos temáticos", chave="abertas-codigos"):
         },
     )
 
-with secao(2, "Exemplos", chave="abertas-exemplos"):
+with secao(3, "Exemplos", chave="abertas-exemplos"):
     nota("Textos anonimizados e aprovados. Para que um relato não possa ser ligado ao perfil de "
          "quem respondeu, os exemplos não seguem os filtros de perfil, só o grupo.")
     textos = pd.read_csv(csv_textos, dtype=str, keep_default_na=False) if csv_textos.exists() \

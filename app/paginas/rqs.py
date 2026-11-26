@@ -1,12 +1,13 @@
 """RQ1–RQ4: resultados da amostra completa, independentemente dos filtros."""
 import streamlit as st
+import plotly.graph_objects as go
 
 from app import contexto
 from app.componentes import cabecalho_pagina, secao
 from app.graficos import mostrar
 from app.rqs_dados import (METRICAS, conclusao, figura_escores, figura_exploracao, figura_proporcoes,
                            figura_rq4, preparar, tabela_proporcoes, tabela_testes)
-from src.config import ENUNCIADOS, MINIMO_GESTAO
+from src.config import ENUNCIADOS, MINIMO_GESTAO, MINIMO_VALIDAS
 
 ctx = contexto.obter()
 dados = ctx.analise.dados
@@ -14,15 +15,20 @@ resultados = preparar(dados)
 testes, frequencias, escores = (resultados[k] for k in ("testes", "frequencias", "escores"))
 
 cabecalho_pagina("Questões de pesquisa", "Comparações e associações previstas no protocolo.", ctx)
-st.info("Os resultados e gráficos desta página usam a amostra válida completa, sem aplicar filtros de segmento.")
 gestao = int(dados.grupo.eq("gestão").sum())
-if gestao < MINIMO_GESTAO:
-    st.warning(f"Baixo poder estatístico: há {gestao} participantes de gestão, abaixo do mínimo de {MINIMO_GESTAO}. "
-               "Resultados não significativos não demonstram ausência de diferenças.")
-pendentes = int(dados.grupo.isna().sum())
-if pendentes:
-    st.warning(f"Há {pendentes} resposta(s) sem grupo definido. Comparações por papel são provisórias; "
-               "testes globais incluem essas respostas quando os dados necessários estão disponíveis.")
+st.markdown("**Amostra e mínimos planejados**")
+fig_amostra = go.Figure()
+fig_amostra.add_bar(name="Respostas válidas", x=["Total", "Gestão"],
+                    y=[len(dados), gestao], marker_color="#7AA2D6",
+                    text=[len(dados), gestao], textposition="outside")
+fig_amostra.add_bar(name="Mínimo planejado", x=["Total", "Gestão"],
+                    y=[MINIMO_VALIDAS, MINIMO_GESTAO], marker_color="#E0A07A",
+                    text=[MINIMO_VALIDAS, MINIMO_GESTAO], textposition="outside")
+fig_amostra.update_layout(barmode="group", yaxis_title="Participantes", height=300,
+                          margin={"t": 30, "b": 30}, legend={"orientation": "h"})
+mostrar(fig_amostra)
+st.caption("O gráfico compara a quantidade de participantes com os mínimos planejados; "
+           "ele não é uma estimativa do poder estatístico.")
 st.caption("Margens a 95% por grupo: pior caso p = 0,5, com o n de cada teste. Margens das proporções usam o percentual observado. "
            "A amostra é por conveniência: essas margens são indicativas e não corrigem viés de seleção.")
 
