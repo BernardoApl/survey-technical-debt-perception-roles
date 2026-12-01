@@ -23,6 +23,20 @@ from app.dados import NOME_PERIODO, preparar  # noqa: E402
 st.set_page_config(page_title="Dívida técnica por papel", page_icon="📊", layout="wide")
 st.html(f"<style>{(Path(__file__).parent / 'estilo.css').read_text(encoding='utf-8')}</style>")
 
+try:
+    csv_privado = st.secrets.get("respostas_csv")
+except FileNotFoundError:
+    csv_privado = None
+if csv_privado:
+    destino = dados_app.CSV_BRUTO
+    conteudo = csv_privado.encode("utf-8")
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    if not destino.exists() or destino.read_bytes() != conteudo:
+        destino.write_bytes(conteudo)
+    st.session_state["proteger_recortes_publicos"] = True
+else:
+    st.session_state["proteger_recortes_publicos"] = False
+
 # No Cloud o CSV bruto não existe: usar somente a fotografia agregada publicada.
 if not dados_app.CSV_BRUTO.exists() and publico.ARQUIVO_PUBLICO.exists():
     publico.renderizar(publico.ARQUIVO_PUBLICO)

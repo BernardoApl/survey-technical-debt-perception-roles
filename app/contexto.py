@@ -65,4 +65,10 @@ def filtrar_pagina(contexto: Contexto, pagina: str) -> None:
                                    if st.checkbox(opcao, key=chaves[indice])]
     contexto.filtrados = aplicar_filtros(contexto.analise.dados, selecao, disponiveis)
     contexto.filtros_ativos = filtros_ativos(selecao, disponiveis)
+    if st.session_state.get("proteger_recortes_publicos") and contexto.filtros_ativos:
+        n = len(contexto.filtrados)
+        excluidos = len(contexto.analise.dados) - n
+        if n < 5 or excluidos < 5:
+            st.warning("Selecione um recorte maior para proteger a privacidade dos participantes.")
+            st.stop()
     aviso_filtros(contexto)
