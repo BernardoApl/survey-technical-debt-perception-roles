@@ -174,10 +174,6 @@
 [data-testid="stSidebar"] [data-testid="stSidebarContent"] { padding-top: .5rem; }
 [data-testid="stSidebar"] [data-testid="stRadioGroup"] { gap: .25rem; }
 [data-testid="stSidebar"] [data-testid="stRadioGroup"] > div { width: 100%; }
-/* A seleção continua sendo um rádio acessível, apresentado como índice de relatório. */
-[data-testid="stSidebar"] [data-testid="stRadioOption"] > div > div:first-child {
-  display: none !important;
-}
 [data-testid="stSidebar"] [data-testid="stRadio"] label {
   width: 100%;
   border-radius: 9px;
