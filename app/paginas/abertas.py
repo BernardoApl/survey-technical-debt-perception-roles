@@ -8,7 +8,7 @@ Lê o que `python -m src.abertas` grava (issue #5):
 As frequências usam a mesma função de outputs/frequencia_codigos.csv e respeitam
 os filtros. Os exemplos de texto não têm resp_id (docs/decisoes-analise.md,
 item 9), por isso só podem ser separados por grupo, não pelos filtros de perfil.
-Os textos originais são exibidos apenas na execução local para análise privada.
+As tabelas exibem as respostas originais do recorte selecionado.
 """
 
 import json
@@ -52,28 +52,18 @@ with secao(1, "Respostas recebidas", chave="abertas-respostas"):
     st.caption("Quantidade de respostas preenchidas por pergunta no recorte selecionado.")
 
 with secao(2, "Respostas por pergunta", chave="abertas-listas"):
-    publico = st.session_state.get("proteger_recortes_publicos", False)
-    if publico:
-        st.caption("Textos anonimizados e aprovados para divulgação. As listas não são filtradas por perfil.")
-        textos = pd.read_csv(csv_textos, dtype=str, keep_default_na=False) if csv_textos.exists() \
-            else pd.DataFrame(columns=["item", "texto"])
-    else:
-        st.caption("Respostas do recorte selecionado, para consulta local.")
+    st.caption("Respostas do recorte selecionado.")
     abas = st.tabs(["F1 · Exemplo recente", "F2 · Dificuldades"])
     for aba, (item, pergunta) in zip(abas, CAMPOS.items()):
         with aba:
             st.markdown(f"**{item} · {ENUNCIADOS[item]}**")
-            respostas = (textos.loc[textos["item"].eq(item), "texto"] if publico
-                         else ctx.filtrados[item].fillna("").astype(str)).str.strip()
+            respostas = ctx.filtrados[item].fillna("").astype(str).str.strip()
             respostas = respostas[respostas.ne("") & respostas.ne(config.REMOVIDO)]
             if respostas.empty:
                 st.info("Não há respostas disponíveis para esta pergunta neste recorte.")
             else:
                 st.caption(f"{len(respostas)} resposta(s) exibida(s).")
-                if publico:
-                    numeros = range(1, len(respostas) + 1)
-                else:
-                    numeros = ctx.filtrados.loc[respostas.index, "resp_id"].str.removeprefix("R").astype(int).tolist()
+                numeros = ctx.filtrados.loc[respostas.index, "resp_id"].str.removeprefix("R").astype(int).tolist()
                 tabela = pd.DataFrame({"Nº": numeros, "Resposta": respostas.tolist()})
                 st.table(tabela.set_index("Nº"))
 
