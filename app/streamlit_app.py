@@ -11,16 +11,9 @@ RAIZ = Path(__file__).resolve().parents[1]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-import importlib  # noqa: E402
-
 import streamlit as st  # noqa: E402
 
-# Recarrega os módulos visuais a cada execução: o Streamlit às vezes mantém a versão
-# antiga de módulos importados pelas páginas, e o visual não atualiza sem reiniciar.
 from app import componentes, graficos  # noqa: E402
-
-importlib.reload(graficos)
-importlib.reload(componentes)
 
 from app import contexto  # noqa: E402
 from app import dados as dados_app  # noqa: E402
