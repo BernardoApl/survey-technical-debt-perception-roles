@@ -2,7 +2,7 @@
 
 Todos os números vêm de src.reliability (as mesmas funções de
 outputs/confiabilidade.csv, confiabilidade_itens.csv e validade_convergente.csv).
-Usa sempre a amostra válida completa: a qualidade da medida não muda com os filtros.
+Os indicadores são calculados para o recorte selecionado.
 """
 
 import math
@@ -41,9 +41,13 @@ cabecalho_pagina(
     "andam junto com medidas parecidas (validade convergente).",
     ctx,
 )
-dados = ctx.analise.dados
-nota("Esta página usa sempre a <b>amostra válida completa</b>: os filtros de segmento não "
-     f"se aplicam ({len(dados)} respostas).")
+contexto.filtrar_pagina(ctx, "confiabilidade")
+dados = ctx.filtrados
+if dados.empty:
+    st.warning("Nenhuma resposta válida passa pelos filtros escolhidos.")
+    st.stop()
+if ctx.filtros_ativos:
+    st.caption("Os indicadores deste recorte são exploratórios e podem variar com a seleção.")
 
 alfa, alfa_itens = confiabilidade(dados)
 validade = validade_convergente(dados)

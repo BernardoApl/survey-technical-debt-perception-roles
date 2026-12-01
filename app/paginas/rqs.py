@@ -1,4 +1,4 @@
-"""RQ1–RQ4: resultados da amostra completa, independentemente dos filtros."""
+"""RQ1–RQ4 para o recorte selecionado."""
 import streamlit as st
 import plotly.graph_objects as go
 
@@ -10,11 +10,17 @@ from app.rqs_dados import (METRICAS, conclusao, figura_escores, figura_exploraca
 from src.config import ENUNCIADOS, MINIMO_GESTAO, MINIMO_VALIDAS
 
 ctx = contexto.obter()
-dados = ctx.analise.dados
+cabecalho_pagina("Questões de pesquisa", "Comparações e associações previstas no protocolo.", ctx)
+contexto.filtrar_pagina(ctx, "rqs")
+dados = ctx.filtrados
+if dados.empty:
+    st.warning("Nenhuma resposta válida passa pelos filtros escolhidos.")
+    st.stop()
+if ctx.filtros_ativos:
+    st.caption("Os resultados deste recorte são exploratórios; os testes previstos usam a amostra completa.")
 resultados = preparar(dados)
 testes, frequencias, escores = (resultados[k] for k in ("testes", "frequencias", "escores"))
 
-cabecalho_pagina("Questões de pesquisa", "Comparações e associações previstas no protocolo.", ctx)
 gestao = int(dados.grupo.eq("gestão").sum())
 st.markdown("**Amostra e mínimos planejados**")
 fig_amostra = go.Figure()
@@ -73,7 +79,7 @@ def mostrar_proporcao(item, titulo):
 def explorar_respostas(rq):
     with st.expander(f"Explorar respostas do CSV · {rq}"):
         st.caption("Selecione uma pergunta e uma opção para ver as contagens e os percentuais agregados "
-                   "da amostra completa. A seleção não altera os testes nem os demais gráficos.")
+                   "do recorte selecionado. A seleção não altera os testes nem os demais gráficos.")
         item = st.selectbox("Pergunta do formulário", ITENS_POR_RQ[rq],
                             format_func=lambda codigo: f"{codigo} · {ENUNCIADOS[codigo]}",
                             key=f"respostas_item_{rq}")

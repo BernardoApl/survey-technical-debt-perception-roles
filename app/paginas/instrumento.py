@@ -12,6 +12,8 @@ from src.config import ENUNCIADOS, VINHETAS
 
 ctx = contexto.obter()
 cabecalho_pagina("O que foi medido", contexto=ctx)
+contexto.filtrar_pagina(ctx, "instrumento")
+st.caption("As informações sobre o instrumento descrevem o estudo completo.")
 
 
 def cartao(titulo: str, subtitulo: str, corpo: str) -> str:

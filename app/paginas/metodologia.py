@@ -33,6 +33,7 @@ estudo = preparar_estudo()
 calculados = estudo["desvios"]
 
 cabecalho_pagina("Metodologia e desvios", contexto=ctx)
+contexto.filtrar_pagina(ctx, "metodologia")
 
 # ---------------------------------------------------------------------------
 # 1. O estudo em resumo (protocolo pré-registrado em 12/11/2026)
@@ -108,7 +109,7 @@ with secao(3, "Decisões tomadas antes da análise", chave="metodologia-decisoes
 # ---------------------------------------------------------------------------
 # 4. Limitações e ameaças à validade
 # ---------------------------------------------------------------------------
-dados = ctx.analise.dados
+dados = ctx.filtrados
 n_validas = len(dados)
 n_gestao = int((dados["grupo"] == "gestão").sum())
 n_tecnico = int((dados["grupo"] == "técnico").sum())

@@ -39,8 +39,30 @@ def test_todas_as_opcoes_nao_filtram():
     assert filtros_ativos(_todos()) == []
 
 
-def test_selecao_vazia_nao_filtra():
-    assert len(aplicar_filtros(_dados(), {c: [] for c in FILTROS})) == 4
+def test_selecao_vazia_nao_inclui_respostas():
+    assert len(aplicar_filtros(_dados(), {c: [] for c in FILTROS})) == 0
+
+
+def test_filtros_mantem_selecao_entre_paginas(app_sintetico, tmp_path, monkeypatch):
+    import shutil
+    import src.pipeline
+    from src.config import CSV_LIVRO_CODIGOS
+
+    manual = tmp_path / 'manual'
+    manual.mkdir()
+    shutil.copy(CSV_LIVRO_CODIGOS, manual / CSV_LIVRO_CODIGOS.name)
+    calcular = src.pipeline.calcular
+    monkeypatch.setattr(src.pipeline, 'calcular', lambda caminho: calcular(caminho, manual))
+    caixas = list(app_sintetico.checkbox)
+    assert caixas and all(c.value for c in caixas)
+    primeira = caixas[0]
+    rotulo = primeira.label
+    primeira.uncheck().run()
+    assert not app_sintetico.exception
+    for pagina in ['likert', 'rqs', 'confiabilidade', 'abertas', 'instrumento', 'metodologia', 'perfil']:
+        app_sintetico.switch_page(f'paginas/{pagina}.py').run()
+        assert not app_sintetico.exception, f'{pagina}: {app_sintetico.exception}'
+        assert not next(c for c in app_sintetico.checkbox if c.label == rotulo).value
 
 
 def test_filtro_de_grupo_tira_pendentes():

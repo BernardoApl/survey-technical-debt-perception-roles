@@ -34,14 +34,14 @@ def _ativo(coluna: str, escolhidas: list[str], disponiveis: dict[str, list[str]]
     marcou não contam: deixá-las fora do filtro não restringe nada.
     """
     opcoes = disponiveis[coluna] if disponiveis and coluna in disponiveis else FILTROS[coluna][1]
-    return bool(escolhidas) and not set(escolhidas) >= set(opcoes)
+    return not set(escolhidas) >= set(opcoes)
 
 
 def aplicar_filtros(dados: pd.DataFrame, selecao: dict[str, list[str]],
                     disponiveis: dict[str, list[str]] | None = None) -> pd.DataFrame:
     """Mantém as linhas cujas categorias estão na seleção.
 
-    Filtro com todas as opções (ou nenhuma selecionada) não restringe nada.
+    Filtro com todas as opções não restringe nada; nenhuma opção retorna zero linhas.
     Com o filtro de grupo ativo, "Outro" pendente (sem grupo) sai.
     """
     manter = pd.Series(True, index=dados.index)
