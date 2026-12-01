@@ -30,7 +30,6 @@ from src.config import (
 ctx = contexto.obter()
 resumo = ctx.analise.resumo
 log = ctx.analise.log
-completos = ctx.analise.dados  # amostra válida completa (sem filtros)
 
 cabecalho_pagina("Perfil da amostra", contexto=ctx)
 contexto.filtrar_pagina(ctx, "perfil")
@@ -38,15 +37,18 @@ contexto.filtrar_pagina(ctx, "perfil")
 # ---------------------------------------------------------------------------
 # 1. Tamanho da amostra, com a margem de erro do protocolo (Seção 2)
 # ---------------------------------------------------------------------------
-n_validas = resumo["validas"]
-n_tecnico = int((completos["grupo"] == "técnico").sum())
-n_gestao = int((completos["grupo"] == "gestão").sum())
+dados = ctx.filtrados
+n_validas = len(dados)
+n_tecnico = int((dados["grupo"] == "técnico").sum())
+n_gestao = int((dados["grupo"] == "gestão").sum())
+n_recebidas = len(ctx.recebidas_filtradas)
+n_descartadas = n_recebidas - n_validas
 
 with secao(1, "Tamanho da amostra", chave="perfil-tamanho"):
     c1, c2, c3, c4 = st.columns(4)
     with c1.container(key="metrica-amostra-recebidas"):
-        st.metric("Recebidas", resumo["recebidas"], help="Todas as respostas exportadas do formulário, antes da limpeza.")
-        st.caption(f"{resumo['descartadas']} descartadas")
+        st.metric("Recebidas", n_recebidas, help="Respostas recebidas no recorte, antes da limpeza.")
+        st.caption(f"{n_descartadas} descartadas")
     with c2.container(key="metrica-amostra-validas"):
         st.metric("Válidas", n_validas, help=f"Meta {META_VALIDAS}, mínimo {MINIMO_VALIDAS} (protocolo, Seção 2).")
     with c3.container(key="metrica-amostra-tecnico"):
@@ -59,6 +61,7 @@ with secao(1, "Tamanho da amostra", chave="perfil-tamanho"):
         classe = "boa" if numero and margem(numero) <= 10 else "alta" if numero else "indefinida"
         with coluna.container(key=f"metrica-amostra-margem-{classe}-{rotulo.split(' · ')[1]}"):
             st.metric(rotulo, f"±{fmt(margem(numero))} p.p." if numero else "—")
+    st.caption("Os indicadores consideram o recorte selecionado.")
     st.caption("Cores: verde até 10 p.p.; vermelho acima de 10 p.p. Limite visual, não uma garantia de precisão.")
     nota("Margem de erro a 95% de uma proporção no pior caso (p = 0,5), pelo n de cada recorte. "
          "Como a amostra é por conveniência, a margem é indicativa (protocolo, Seção 2).")
@@ -89,7 +92,6 @@ with secao(2, "Do formulário à análise", chave="perfil-funil"):
                 st.dataframe(ausentes[["resp_id", "motivo"]].rename(
                     columns={"resp_id": "Resposta", "motivo": "Motivo"}), hide_index=True, width="stretch")
 
-dados = ctx.filtrados
 if dados.empty:
     st.warning("Nenhuma resposta válida passa pelos filtros escolhidos.")
     st.stop()

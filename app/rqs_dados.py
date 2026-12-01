@@ -30,7 +30,7 @@ METRICAS = {
 
 
 def preparar(dados: pd.DataFrame) -> dict[str, pd.DataFrame]:
-    """Recebe a amostra completa; nunca utiliza o recorte dos filtros."""
+    """Calcula os resultados usando os dados do recorte recebido."""
     return {"testes": testes_rq(dados), "frequencias": frequencias(dados),
             "escores": resumo_escores(dados)}
 

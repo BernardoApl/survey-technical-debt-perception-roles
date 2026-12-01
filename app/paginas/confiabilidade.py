@@ -21,8 +21,6 @@ NOMES = {
     "POS": "Postura (POS)",
     "PRA": "Prática percebida (PRA)",
 }
-VINHETAS = {"POS", "PRA"}
-
 
 def fmt_p(p: float) -> str:
     if math.isnan(p):
@@ -80,22 +78,6 @@ with secao(1, "Alfa de Cronbach", chave="conf-alfa"):
         },
     )
 
-    abaixo = alfa[alfa["atinge_meta"].eq(False)]
-    vinhetas_abaixo = [c for c in abaixo["construto"] if c in VINHETAS]
-    likert_abaixo = [c for c in abaixo["construto"] if c not in VINHETAS]
-    if likert_abaixo:
-        st.warning(
-            f"Abaixo da meta: {', '.join(NOMES[c] for c in likert_abaixo)}. Pelo protocolo "
-            "(Seção 5.3), o item problemático é revisto, e isso é declarado como desvio em "
-            "DEVIATIONS.md. A seção 2 mostra qual item mais baixa o alfa."
-        )
-    if vinhetas_abaixo:
-        st.warning(
-            f"Abaixo da meta: {', '.join(NOMES[c] for c in vinhetas_abaixo)}. Pelo protocolo "
-            "(Seção 5.3) e pela decisão 8 (docs/decisoes-analise.md), a RQ3 também é analisada "
-            "por cenário, como análise exploratória fora da correção de Holm, e isso é declarado "
-            "como desvio em DEVIATIONS.md."
-        )
     if alfa["alfa"].isna().any():
         st.info("Sem alfa para "
                 + ", ".join(NOMES[c] for c in alfa.loc[alfa["alfa"].isna(), "construto"])

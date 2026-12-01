@@ -8,7 +8,7 @@ Lê o que `python -m src.abertas` grava (issue #5):
 As frequências usam a mesma função de outputs/frequencia_codigos.csv e respeitam
 os filtros. Os exemplos de texto não têm resp_id (docs/decisoes-analise.md,
 item 9), por isso só podem ser separados por grupo, não pelos filtros de perfil.
-O texto original de F1/F2 nunca aparece aqui.
+Os textos originais são exibidos apenas na execução local para análise privada.
 """
 
 import json
@@ -22,6 +22,7 @@ from app.componentes import cabecalho_pagina, nota, secao
 from app.graficos import ROTULOS_GRUPO, mostrar, temas_abertos
 from src import config
 from src.abertas import frequencias, ler_livro
+from src.config import ENUNCIADOS
 
 CAMPOS = {
     "F1": "F1 · exemplo recente em que a dívida técnica afetou o trabalho (RQ2)",
@@ -49,6 +50,32 @@ with secao(1, "Respostas recebidas", chave="abertas-respostas"):
     fig.update_layout(height=300, yaxis_title="Respostas", margin={"t": 30, "b": 30})
     mostrar(fig)
     st.caption("Quantidade de respostas preenchidas por pergunta no recorte selecionado.")
+
+with secao(2, "Respostas por pergunta", chave="abertas-listas"):
+    publico = st.session_state.get("proteger_recortes_publicos", False)
+    if publico:
+        st.caption("Textos anonimizados e aprovados para divulgação. As listas não são filtradas por perfil.")
+        textos = pd.read_csv(csv_textos, dtype=str, keep_default_na=False) if csv_textos.exists() \
+            else pd.DataFrame(columns=["item", "texto"])
+    else:
+        st.caption("Respostas do recorte selecionado, para consulta local.")
+    abas = st.tabs(["F1 · Exemplo recente", "F2 · Dificuldades"])
+    for aba, (item, pergunta) in zip(abas, CAMPOS.items()):
+        with aba:
+            st.markdown(f"**{item} · {ENUNCIADOS[item]}**")
+            respostas = (textos.loc[textos["item"].eq(item), "texto"] if publico
+                         else ctx.filtrados[item].fillna("").astype(str)).str.strip()
+            respostas = respostas[respostas.ne("") & respostas.ne(config.REMOVIDO)]
+            if respostas.empty:
+                st.info("Não há respostas disponíveis para esta pergunta neste recorte.")
+            else:
+                st.caption(f"{len(respostas)} resposta(s) exibida(s).")
+                if publico:
+                    numeros = range(1, len(respostas) + 1)
+                else:
+                    numeros = ctx.filtrados.loc[respostas.index, "resp_id"].str.removeprefix("R").astype(int).tolist()
+                tabela = pd.DataFrame({"Nº": numeros, "Resposta": respostas.tolist()})
+                st.table(tabela.set_index("Nº"))
 
 
 faltam = 0
@@ -81,7 +108,7 @@ if not n_total:
 total = do_campo[(do_campo["recorte"] == "total") & (do_campo["k"] > 0)]
 ordem = total.sort_values("k", ascending=False)["nome"].tolist()
 
-with secao(2, "Códigos temáticos", chave="abertas-codigos"):
+with secao(3, "Códigos temáticos", chave="abertas-codigos"):
     if faltam:
         st.caption("Resultado parcial: inclui apenas as respostas com códigos finais.")
     nota(f"{n_total} resposta(s) a esta pergunta com códigos finais. O % é sobre quem respondeu "
@@ -101,7 +128,7 @@ with secao(2, "Códigos temáticos", chave="abertas-codigos"):
         },
     )
 
-with secao(3, "Exemplos", chave="abertas-exemplos"):
+with secao(4, "Exemplos", chave="abertas-exemplos"):
     nota("Textos anonimizados e aprovados. Para que um relato não possa ser ligado ao perfil de "
          "quem respondeu, os exemplos não seguem os filtros de perfil, só o grupo.")
     textos = pd.read_csv(csv_textos, dtype=str, keep_default_na=False) if csv_textos.exists() \

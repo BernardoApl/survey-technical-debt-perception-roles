@@ -72,13 +72,13 @@ pio.templates.default = "plotly_white+survey"
 _contador = itertools.count()
 
 
-def mostrar(figura: go.Figure) -> None:
+def mostrar(figura: go.Figure, chave: str | None = None) -> None:
     """Exibe a figura no seu próprio cartão branco, com o tema do projeto."""
     # Fundo explícito: o Streamlit preenche com a cor secundária do tema o que a figura não define.
     figura.update_layout(separators=",.", paper_bgcolor="#ffffff", plot_bgcolor="#ffffff",
                          hoverlabel=HOVER)
     with st.container(key=f"grafico-{next(_contador)}"):
-        st.plotly_chart(figura, theme=None, width="stretch", config={"displayModeBar": False})
+        st.plotly_chart(figura, theme=None, width="stretch", key=chave, config={"displayModeBar": False})
 
 
 # ---------------------------------------------------------------------------

@@ -48,7 +48,7 @@ for numero, (construto, titulo) in enumerate(CONSTRUTOS, start=1):
             marca = " (R)" if item in ITENS_INVERTIDOS else ""
             st.markdown(f"**{item}{marca}.** {ENUNCIADOS[item]}")
             mostrar(barras_divergentes(distribuicao[distribuicao["item"] == item],
-                                       concordancia[concordancia["item"] == item]))
+                                       concordancia[concordancia["item"] == item]), chave=f"likert-{item}")
 
 with secao(len(CONSTRUTOS) + 1, "Tabela", chave="likert-tabela"):
     nao_sei = distribuicao.drop_duplicates(["item", "recorte"]).set_index(["item", "recorte"])

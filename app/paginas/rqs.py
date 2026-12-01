@@ -17,7 +17,8 @@ if dados.empty:
     st.warning("Nenhuma resposta válida passa pelos filtros escolhidos.")
     st.stop()
 if ctx.filtros_ativos:
-    st.caption("Os resultados deste recorte são exploratórios; os testes previstos usam a amostra completa.")
+    st.caption("Os testes e resultados exibidos usam este recorte e são exploratórios; "
+               "os testes principais do protocolo usam a amostra completa.")
 resultados = preparar(dados)
 testes, frequencias, escores = (resultados[k] for k in ("testes", "frequencias", "escores"))
 

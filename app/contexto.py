@@ -17,6 +17,7 @@ class Contexto:
     filtrados: pd.DataFrame  # respostas válidas depois dos filtros da barra lateral
     filtros_ativos: list[str]
     sintetico: bool
+    recebidas_filtradas: pd.DataFrame | None = None
 
 
 def guardar(contexto: Contexto) -> None:
@@ -80,6 +81,7 @@ def filtrar_pagina(contexto: Contexto, pagina: str) -> None:
                                 args=(coluna, opcao, chave))
                 selecao[coluna] = escolhas[coluna]
     contexto.filtrados = aplicar_filtros(contexto.analise.dados, selecao, disponiveis)
+    contexto.recebidas_filtradas = aplicar_filtros(contexto.analise.recebidas, selecao, disponiveis)
     contexto.filtros_ativos = filtros_ativos(selecao, disponiveis)
     if st.session_state.get("proteger_recortes_publicos") and contexto.filtros_ativos:
         n = len(contexto.filtrados)

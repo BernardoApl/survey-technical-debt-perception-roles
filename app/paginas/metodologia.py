@@ -75,7 +75,8 @@ for d in ler_desvios():
         estados.append(situacao)
 
 with secao(2, "O que mudou em relação ao protocolo", chave="metodologia-desvios"):
-    nota("Estado recalculado a partir do CSV bruto. Texto completo em DEVIATIONS.md.")
+    nota("Estado do estudo completo, calculado a partir do CSV bruto; não muda com os filtros. "
+         "Texto completo em DEVIATIONS.md.")
     if estados:
         st.caption("Visão geral dos registros aplicáveis; os detalhes aparecem abaixo.")
         mostrar(estados_desvios([situacao for situacao, _ in estados]))

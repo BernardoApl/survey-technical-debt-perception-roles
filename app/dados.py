@@ -23,6 +23,9 @@ from src.config import (
     CSV_LIVRO_CODIGOS,
     CSV_RECLASSIFICACAO,
     PERIODO_PRINCIPAL,
+    OPCOES_B3,
+    OPCOES_B5,
+    OPCOES_B7,
     csv_codificacao,
 )
 from src.load import carregar
@@ -44,6 +47,7 @@ class Analise:
     log: pd.DataFrame  # log de descartes (sem horário)
     resumo: dict
     inconsistencias: pd.DataFrame
+    recebidas: pd.DataFrame  # categorias de perfil de todas as respostas recebidas
 
 
 def fonte_dos_dados() -> tuple[Path, bool]:
@@ -56,9 +60,13 @@ def fonte_dos_dados() -> tuple[Path, bool]:
 
 
 def preparar_analise(caminho: Path) -> Analise:
-    limpeza = limpar(carregar(caminho), PERIODO_PRINCIPAL, ler_reclassificacao())
+    bruto = carregar(caminho)
+    limpeza = limpar(bruto, PERIODO_PRINCIPAL, ler_reclassificacao())
     dados, inconsistencias = recodificar(limpeza.validas, limpeza.reclassificacao)
-    return Analise(calcular_escores(dados), limpeza.log, limpeza.resumo, inconsistencias)
+    recebidas = bruto[["resp_id", "B3", "B5", "B6", "B7"]].copy()
+    for coluna, opcoes in (("B3", OPCOES_B3), ("B5", OPCOES_B5), ("B7", OPCOES_B7)):
+        recebidas[coluna] = recebidas[coluna].map({opcao: i for i, opcao in enumerate(opcoes, 1)})
+    return Analise(calcular_escores(dados), limpeza.log, limpeza.resumo, inconsistencias, recebidas)
 
 
 def versao_das_entradas(caminho: Path) -> tuple[int, ...]:

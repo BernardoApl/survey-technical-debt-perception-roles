@@ -65,6 +65,20 @@ def test_filtros_mantem_selecao_entre_paginas(app_sintetico, tmp_path, monkeypat
         assert not next(c for c in app_sintetico.checkbox if c.label == rotulo).value
 
 
+def test_listas_abertas_seguem_filtros_sem_codigos(app_sintetico, tmp_path, monkeypatch):
+    import src.config
+    monkeypatch.setattr(src.config, 'DIR_PROCESSADO', tmp_path)
+    app_sintetico.checkbox(key='f_perfil_B3_0').uncheck().run()
+    app_sintetico.switch_page('paginas/abertas.py').run()
+    assert not app_sintetico.exception
+    dados = app_sintetico.session_state['contexto'].filtrados
+    for item, tabela in zip(('F1', 'F2'), app_sintetico.table):
+        esperado = dados[item].fillna('').astype(str).str.strip()
+        esperado = esperado[(esperado != '') & (esperado != src.config.REMOVIDO)]
+        assert tabela.value['Resposta'].tolist() == esperado.tolist()
+        assert tabela.value.index.tolist() == dados.loc[esperado.index, 'resp_id'].str.removeprefix('R').astype(int).tolist()
+
+
 def test_filtro_de_grupo_tira_pendentes():
     selecao = _todos() | {"grupo": ["técnico"]}
     assert aplicar_filtros(_dados(), selecao)["resp_id"].tolist() == ["R1", "R3"]
@@ -112,6 +126,78 @@ def test_perfil_mostra_contagens(app_sintetico):
     assert f"{descartadas} descartadas" in legendas
     assert rotulos["Técnicos"] + rotulos["Gestão"] <= rotulos["Válidas"]
     assert {"Margem · válidas", "Margem · técnicos", "Margem · gestão"} <= {m.label for m in app_sintetico.metric}
+
+
+def test_tamanho_amostra_segue_filtros(app_sintetico):
+    recebidas = int(next(m.value for m in app_sintetico.metric if m.label == "Recebidas"))
+    app_sintetico.checkbox[0].uncheck().run()
+    assert not app_sintetico.exception
+    ctx = app_sintetico.session_state["contexto"]
+    valores = {m.label: int(m.value) for m in app_sintetico.metric
+               if m.label in {"Recebidas", "Válidas", "Técnicos", "Gestão"}}
+    assert valores["Recebidas"] == len(ctx.recebidas_filtradas) < recebidas
+    assert any(c.value == f'{valores["Recebidas"] - valores["Válidas"]} descartadas' for c in app_sintetico.caption)
+    assert valores["Válidas"] == len(ctx.filtrados)
+    assert valores["Técnicos"] == int(ctx.filtrados.grupo.eq("técnico").sum())
+    assert valores["Gestão"] == int(ctx.filtrados.grupo.eq("gestão").sum())
+
+
+def test_indicadores_por_recorte_em_varias_paginas(app_sintetico):
+    import json
+    from src.reliability import confiabilidade, validade_convergente
+
+    # Combina duas dimensões e compara com o recorte efetivamente selecionado.
+    app_sintetico.checkbox(key="f_perfil_B3_0").uncheck().run()
+    app_sintetico.checkbox(key="f_perfil_B5_0").uncheck().run()
+    dados = app_sintetico.session_state["contexto"].filtrados.copy()
+    assert 0 < len(dados) < len(app_sintetico.session_state["contexto"].analise.dados)
+
+    app_sintetico.switch_page("paginas/likert.py").run()
+    assert not app_sintetico.exception
+    _conferir_likert(app_sintetico.dataframe[0].value, dados)
+
+    app_sintetico.switch_page("paginas/confiabilidade.py").run()
+    assert not app_sintetico.exception
+    alfa, _ = confiabilidade(dados)
+    validade = validade_convergente(dados)
+    assert app_sintetico.dataframe[0].value["n"].tolist() == alfa["n"].tolist()
+    assert app_sintetico.dataframe[2].value["n"].tolist() == validade["n"].tolist()
+
+    app_sintetico.switch_page("paginas/rqs.py").run()
+    assert not app_sintetico.exception
+    grafico = json.loads(app_sintetico.get("plotly_chart")[0].proto.spec)
+    assert grafico["data"][0]["y"] == [len(dados), int(dados.grupo.eq("gestão").sum())]
+
+    app_sintetico.switch_page("paginas/abertas.py").run()
+    assert not app_sintetico.exception
+    grafico = json.loads(app_sintetico.get("plotly_chart")[0].proto.spec)
+    assert grafico["data"][0]["y"] == [int(dados[c].fillna("").astype(str).str.strip().ne("").sum()) for c in ("F1", "F2")]
+
+
+def test_filtro_sem_opcoes_zera_recorte(app_sintetico):
+    caixas = [c.key for c in app_sintetico.checkbox if c.key.startswith("f_perfil_B3_")]
+    for chave in caixas:
+        app_sintetico.checkbox(key=chave).uncheck().run()
+    assert len(app_sintetico.session_state["contexto"].filtrados) == 0
+    for pagina in ("likert", "rqs", "confiabilidade", "abertas", "instrumento"):
+        app_sintetico.switch_page(f"paginas/{pagina}.py").run()
+        assert not app_sintetico.exception, f"{pagina}: {app_sintetico.exception}"
+        assert len(app_sintetico.session_state["contexto"].filtrados) == 0
+
+
+def test_recorte_pequeno_nao_quebra_paginas(app_sintetico):
+    dados = app_sintetico.session_state["contexto"].analise.dados
+    colunas = ("B3", "B5", "B6", "B7")
+    rotulados = pd.DataFrame({c: rotular(dados, c) for c in colunas})
+    escolhido = rotulados.groupby(list(colunas)).size().sort_values().index[0]
+    for coluna, valor in zip(colunas, escolhido):
+        chaves = [c.key for c in app_sintetico.checkbox if c.key.startswith(f"f_perfil_{coluna}_") and c.label != valor]
+        for chave in chaves:
+            app_sintetico.checkbox(key=chave).uncheck().run()
+    assert 0 < len(app_sintetico.session_state["contexto"].filtrados) <= 2
+    for pagina in ("likert", "rqs", "confiabilidade", "abertas", "instrumento"):
+        app_sintetico.switch_page(f"paginas/{pagina}.py").run()
+        assert not app_sintetico.exception, f"{pagina}: {app_sintetico.exception}"
 
 
 def test_csv_real_nao_mostra_aviso_de_sintetico(app_sintetico):
