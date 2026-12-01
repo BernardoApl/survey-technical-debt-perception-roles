@@ -48,6 +48,10 @@ def agregar(limpeza, dados: pd.DataFrame) -> dict:
                     "tecnico": int(dados.grupo.eq("técnico").sum()),
                     "gestao": int(dados.grupo.eq("gestão").sum()),
                     "sem_grupo": int(dados.grupo.isna().sum())},
+        "respostas_abertas_contagens": {
+            item: int(dados[item].fillna("").astype(str).str.strip().ne("").sum())
+            for item in ("F1", "F2")
+        },
         "frequencias": _registros(descricao["frequencias"]),
         "concordancia_likert": _registros(descricao["concordancia_likert"]),
         "distribuicao_likert": _registros(descricao["distribuicao_likert"]),

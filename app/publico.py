@@ -14,7 +14,7 @@ from app.graficos import (alfa_com_ic, alfa_por_item, barras_divergentes, caixa_
                           temas_abertos)
 from app.rqs_dados import (METRICAS, conclusao, figura_escores, figura_exploracao, figura_proporcoes,
                            tabela_proporcoes, tabela_testes)
-from src.config import ENUNCIADOS, ITENS_CONSTRUTO, MINIMO_GESTAO, META_GESTAO, META_VALIDAS, META_ALFA, OPCOES_B3, OPCOES_B5, RAIZ
+from src.config import ENUNCIADOS, ITENS_CONSTRUTO, MINIMO_GESTAO, MINIMO_VALIDAS, META_GESTAO, META_VALIDAS, META_ALFA, OPCOES_B3, OPCOES_B5, RAIZ
 
 ARQUIVO_PUBLICO = RAIZ / "data" / "publico" / "resultados.json"
 RQS = {
@@ -55,7 +55,17 @@ def _rqs(d: dict) -> None:
     escores = pd.DataFrame(d["escores_por_grupo"])
     testes = pd.DataFrame(d["testes_rq"])
     st.title("Questões de pesquisa")
-    st.caption("Testes e gráficos usam toda a amostra válida, sem filtros.")
+    st.markdown("**Amostra e mínimos planejados**")
+    fig_amostra = go.Figure()
+    fig_amostra.add_bar(name="Respostas válidas", x=["Total", "Gestão"],
+                        y=[d["amostra"]["validas"], d["amostra"]["gestao"]],
+                        marker_color="#7AA2D6", textposition="outside")
+    fig_amostra.add_bar(name="Mínimo planejado", x=["Total", "Gestão"],
+                        y=[MINIMO_VALIDAS, MINIMO_GESTAO], marker_color="#E0A07A",
+                        textposition="outside")
+    fig_amostra.update_layout(barmode="group", yaxis_title="Participantes", height=300)
+    mostrar(fig_amostra)
+    st.caption("O gráfico compara os participantes com os mínimos planejados; não estima o poder estatístico.")
     st.caption("Margens de erro a 95% são indicativas, pois a amostra é por conveniência.")
     for rq, (titulo, pergunta, h0) in RQS.items():
         st.header(f"{rq} · {titulo}")
@@ -181,6 +191,14 @@ def renderizar(caminho: Path = ARQUIVO_PUBLICO) -> None:
                 st.dataframe(validade, hide_index=True, width="stretch")
     elif pagina == "Respostas abertas":
         cabecalho_pagina(pagina, "Frequência dos temas identificados nas respostas.")
+        contagens = d.get("respostas_abertas_contagens", {})
+        if contagens:
+            with secao(1, "Respostas recebidas", chave="publico-abertas-respostas"):
+                fig = go.Figure(go.Bar(x=list(contagens), y=list(contagens.values()),
+                                       text=list(contagens.values()), textposition="outside",
+                                       marker_color="#7AA2D6"))
+                fig.update_layout(height=300, yaxis_title="Respostas", margin={"t": 30, "b": 30})
+                mostrar(fig)
         registros = d.get("frequencia_abertas", [])
         if registros:
             abertas = pd.DataFrame(registros)
@@ -195,9 +213,6 @@ def renderizar(caminho: Path = ARQUIVO_PUBLICO) -> None:
                     st.dataframe(tabela, hide_index=True, width="stretch")
             else:
                 st.info("Não há temas codificados disponíveis para esta pergunta.")
-        else:
-            from app.abertas_exploratorias import renderizar as renderizar_abertas
-            renderizar_abertas(d)
     else:
         cabecalho_pagina(pagina, "Plano da pesquisa, amostra e mudanças em relação ao protocolo.")
         with secao(1, "Amostra e metas planejadas", chave="publico-metodologia-metas"):
